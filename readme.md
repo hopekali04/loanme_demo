@@ -1,229 +1,68 @@
-# Fintech Loan Application Portal
+# LoanMe
 
-A comprehensive loan calculator and application management system built with enterprise-grade security and scalability in mind. This project demonstrates full-stack development capabilities suitable for fintech and banking environments.
+A loan portal in Malawi kwacha. Borrowers see what a loan costs, apply, upload documents and follow their repayments. Administrators review applications, record payouts and payments, and manage accounts.
 
-## 🏗️ Architecture Overview
+It is a demonstration project. It records payments but never moves money.
 
-- **Backend**: Spring Boot 3.x with Java 17, implementing clean architecture patterns
-- **Frontend**: React 18 with TypeScript for type-safe, scalable UI development  
-- **Database**: PostgreSQL with Redis caching for optimal performance
-- **Security**: JWT-based authentication with Spring Security, BCrypt password hashing
-- **Testing**: Comprehensive test suite with JUnit, Testcontainers, and Cypress
-- **Deployment**: Docker containerization with CI/CD pipeline support
+![The LoanMe home page](docs/images/landing.png)
 
-## 🚀 Features
+[Take the tour](docs/tour.md) to see the main screens, including dark mode.
 
-### Public Access
-- **Loan Calculator**: Interactive tool for calculating monthly payments and amortization schedules
-- **Responsive Design**: Mobile-first approach with modern UI/UX
+## Run it
 
-### Authenticated Users
-- **Secure Registration/Login**: JWT-based authentication with session management
-- **Loan Application Portal**: Multi-step form with comprehensive validation
-- **Application Tracking**: Real-time status updates and history
+You need Docker.
 
-### Admin Dashboard  
-- **Application Management**: Review, approve, or reject loan applications
-- **User Management**: View and manage user accounts
-- **Audit Trail**: Complete logging of all system activities
-- **Analytics Dashboard**: Key metrics and reporting
+1. Copy `.env.example` to `.env`.
+2. In `.env`, set `JWT_SECRET` to at least 32 random characters. `openssl rand -base64 48` makes one.
+3. Set `SPRING_PROFILES_ACTIVE=demo` to start with sample people and loans.
+4. Run `docker compose up -d --build`.
 
-### Security & Compliance
-- **OWASP Compliance**: Protection against XSS, SQL injection, CSRF
-- **Data Encryption**: Sensitive data encryption at rest and in transit
-- **Audit Logging**: Comprehensive audit trail for regulatory compliance
-- **Role-Based Access**: Granular permissions and access control
+| Address | What is there |
+|---|---|
+| http://localhost:3000 | The portal |
+| http://localhost:8025 | Every email the portal sends, caught by Mailpit |
+| http://localhost:8080/swagger-ui.html | API reference |
 
-## 🛠️ Quick Start
+With the demo profile you can sign in with the password `demo-password`:
 
-### Prerequisites
-- Docker and Docker Compose
-- Java 17+ (for local development)
-- Node.js 18+ (for local development)
+| Email | Role |
+|---|---|
+| `borrower@loanme.test` | Borrower with a loan, a rejection and an open application |
+| `admin@loanme.test` | Administrator |
 
-### Using Docker (Recommended)
-```bash
-# Clone the repository
-git clone <repository-url>
-cd loan-portal
+To develop without Docker images, or to put the portal on a server, see [setup.md](setup.md).
 
-# Copy environment variables
-cp .env.example .env
+## Loans
 
-# Start all services
-docker-compose up -d
+| Loan | Yearly rate | Amount | Term |
+|---|---|---|---|
+| Personal | 36% | MK100,000 to MK10,000,000 | 3 to 36 months |
+| Business | 35% | MK250,000 to MK50,000,000 | 6 to 60 months |
+| Vehicle | 33% | MK500,000 to MK30,000,000 | 6 to 60 months |
+| Education | 30% | MK100,000 to MK5,000,000 | 6 to 48 months |
+| Home | 30% | MK2,000,000 to MK50,000,000 | 12 to 240 months |
 
-# Wait for services to be ready, then access:
-# Frontend: http://localhost:3000
-# Backend API: http://localhost:8080
-# API Documentation: http://localhost:8080/swagger-ui.html
-```
+These are sample figures, stored in the `loan_products` table. Interest is charged on the remaining balance, with equal monthly payments. Reviewers see a warning when loan repayments would take more than 30% of take-home pay.
 
-### Local Development Setup
-```bash
-# Backend
-cd backend
-./mvnw spring-boot:run
+## How it is built
 
-# Frontend (in another terminal)
-cd frontend
-npm install
-npm start
+| Part | Made with |
+|---|---|
+| API, in `src` | Java 17, Spring Boot 3.5, PostgreSQL 15, Flyway |
+| Web app, in `frontend` | SvelteKit, TypeScript, Tailwind CSS, pnpm |
 
-# Database (PostgreSQL with Docker)
-docker run -d --name postgres-loan \
-  -e POSTGRES_DB=loanportal \
-  -e POSTGRES_USER=admin \
-  -e POSTGRES_PASSWORD=admin123 \
-  -p 5432:5432 postgres:15
-```
+The web app is static files served by nginx, which passes `/api` to the backend. Both share one address, so sign-in uses an HttpOnly cookie that page scripts cannot read.
 
-## 👥 Test Credentials
+- **Sign-in:** passwords are hashed with BCrypt. Five wrong passwords lock the account for 15 minutes. Changing a password signs out every other device.
+- **Audit log:** sign-ins, decisions, payments and opened documents are recorded with who did them and when.
+- **Uploads:** PDF, JPG and PNG up to 10 MB, checked by content and not only by name. Files are stored in the database. They are not scanned for viruses.
 
-| Role | Email | Password | Capabilities |
-|------|-------|----------|-------------|
-| Admin | admin@loanportal.com | Admin@123 | Full system access |
-| User | user@example.com | User@123 | Loan applications |
+## Tests
 
-## 📊 Database Schema
+| Command | What it checks |
+|---|---|
+| `./mvnw verify` | API and business rules, against a real PostgreSQL it starts itself |
+| `pnpm run check` and `pnpm run test`, in `frontend` | Types and web app logic |
+| `pnpm run test:e2e`, in `frontend` | Full journeys and accessibility in a browser |
 
-### Core Tables
-- **users**: User account information with encrypted passwords
-- **loan_applications**: Comprehensive loan application data
-- **audit_logs**: Complete system activity tracking
-- **user_roles**: Role-based permission management
-
-### Key Relationships
-- Users can have multiple loan applications
-- Each application change is logged in audit_logs
-- Role hierarchy enforces proper access control
-
-## 🔒 Security Implementation
-
-### Authentication & Authorization
-- **JWT Tokens**: Stateless authentication with configurable expiration
-- **BCrypt Hashing**: Industry-standard password security  
-- **Role-Based Access**: Granular permission system
-- **Session Management**: Secure token refresh and logout
-
-### Data Protection
-- **Input Validation**: Server and client-side validation
-- **SQL Injection Prevention**: Parameterized queries with JPA
-- **XSS Protection**: Content Security Policy headers
-- **CSRF Protection**: Spring Security CSRF tokens
-
-## 🧪 Testing Strategy
-
-### Backend Testing
-```bash
-cd backend
-./mvnw test                    # Unit tests
-./mvnw test -Pintegration      # Integration tests
-./mvnw verify                  # All tests + code coverage
-```
-
-### Frontend Testing  
-```bash
-cd frontend
-npm test                       # Unit tests
-npm run test:e2e              # End-to-end tests
-npm run test:coverage         # Coverage report
-```
-
-### Test Coverage Goals
-- **Backend**: >90% line coverage
-- **Frontend**: >85% component coverage
-- **E2E**: Critical user journeys covered
-
-## 📈 Performance & Scalability
-
-### Optimization Features
-- **Database Indexing**: Optimized queries for loan applications
-- **Redis Caching**: Session and calculation result caching
-- **Connection Pooling**: HikariCP for database connections
-- **Lazy Loading**: Efficient data loading strategies
-
-### Monitoring Ready
-- **Health Checks**: Spring Actuator endpoints
-- **Metrics**: Micrometer integration for monitoring
-- **Logging**: Structured logging with correlation IDs
-
-## 🚀 Deployment
-
-### Production Deployment
-```bash
-# Build production images
-docker-compose -f docker-compose.prod.yml build
-
-# Deploy to production
-docker-compose -f docker-compose.prod.yml up -d
-```
-
-### CI/CD Integration
-The project includes GitHub Actions workflows for:
-- Automated testing on pull requests
-- Security scanning and dependency checks
-- Docker image building and deployment
-- Database migration management
-
-## 📚 API Documentation
-
-Interactive API documentation is available at:
-- **Swagger UI**: http://localhost:8080/swagger-ui.html
-- **OpenAPI Spec**: http://localhost:8080/v3/api-docs
-
-### Key Endpoints
-- `POST /api/auth/login` - User authentication
-- `POST /api/loans/calculate` - Loan calculation
-- `POST /api/applications` - Submit loan application  
-- `GET /api/admin/applications` - Admin application management
-
-## 🔧 Development Workflow
-
-### Code Quality Standards
-- **Checkstyle**: Java code style enforcement
-- **ESLint/Prettier**: TypeScript/React code formatting
-- **SonarQube**: Code quality and security analysis
-- **Conventional Commits**: Standardized commit messages
-
-### Git Workflow
-1. Feature branch from `develop`
-2. Pull request with automated testing
-3. Code review and approval
-4. Merge to `develop`
-5. Release branches for production deployment
-
-## 🏢 Enterprise Features
-
-### Regulatory Compliance
-- **Audit Trail**: Complete activity logging for compliance
-- **Data Retention**: Configurable data retention policies
-- **Privacy Controls**: GDPR-compliant user data management
-
-### Scalability Design
-- **Microservices Ready**: Modular architecture for easy scaling
-- **Load Balancer Compatible**: Stateless design for horizontal scaling
-- **Database Sharding**: Prepared for database scaling strategies
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes  
-4. Push to the branch
-5. Create a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 👨‍💻 About
-
-This project demonstrates enterprise-level full-stack development skills including:
-- **Clean Architecture**: Separation of concerns and SOLID principles
-- **Security Best Practices**: OWASP compliance and secure coding
-- **Testing Excellence**: Comprehensive test coverage and quality assurance
-- **DevOps Integration**: Docker, CI/CD, and deployment automation
-- **Documentation**: Thorough documentation and API specifications
-
-Perfect for showcasing fintech and banking software engineering capabilities.
+The browser tests need the stack running with the demo profile, and a browser: `pnpm exec playwright install chromium`. CI runs all of these on every pull request.
