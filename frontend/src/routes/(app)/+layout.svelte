@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Calculator from '@lucide/svelte/icons/calculator';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
 	import UserRound from '@lucide/svelte/icons/user-round';
@@ -16,7 +19,14 @@
 	let menu: HTMLDialogElement;
 
 	const user = $derived(session.user);
-	const links = $derived([{ href: '/account', label: 'Account', icon: UserRound }]);
+	const account = { href: '/account', label: 'Account', icon: UserRound };
+	const borrowerLinks = [
+		{ href: '/overview', label: 'Overview', icon: LayoutDashboard },
+		{ href: '/applications', label: 'Applications', icon: FileText },
+		{ href: '/loan-calculator', label: 'Calculator', icon: Calculator },
+		account
+	];
+	const links = $derived(user?.admin ? [account] : borrowerLinks);
 
 	const isActive = (href: string) => page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 

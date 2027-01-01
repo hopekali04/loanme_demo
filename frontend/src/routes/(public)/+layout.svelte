@@ -20,6 +20,7 @@
 		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
 			<a href="/" aria-label="LoanMe home" class="flex"><Logo /></a>
 			<nav class="flex items-center gap-1" aria-label="Main">
+				<a href="/calculator" class="rounded px-3 py-2 font-medium hover:bg-white/10">Calculator</a>
 				<ThemeToggle />
 				{#if session.user}
 					<a href={homeFor(session.user)} class="rounded px-3 py-2 font-medium hover:bg-white/10">Open portal</a>
