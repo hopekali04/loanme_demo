@@ -3,6 +3,7 @@
 	import ApplicationList from '#lib/components/ApplicationList.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import FilterLink from '#lib/components/FilterLink.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Pagination from '#lib/components/Pagination.svelte';
 	import Panel from '#lib/components/Panel.svelte';
@@ -25,26 +26,21 @@
 	}
 </script>
 
-{#snippet filter(value: string, label: string, count: number)}
-	<a
-		href={href(value)}
-		aria-current={status === value ? 'true' : undefined}
-		class="flex items-center gap-2 border-b-2 px-3 py-3 font-medium whitespace-nowrap {status === value
-			? 'border-accent text-accent'
-			: 'text-muted hover:text-ink border-transparent'}"
-	>
-		{label}<span class="bg-sunken text-muted rounded px-1.5 text-sm tabular-nums">{count}</span>
-	</a>
-{/snippet}
-
 <PageHeader title="Applications">
 	{#snippet actions()}<SearchBox label="Name, email or reference" keep={['status']} />{/snippet}
 </PageHeader>
 
 <Panel flush>
 	<nav class="border-line flex overflow-x-auto border-b px-2" aria-label="Filter by status">
-		{@render filter('', 'All', total)}
-		{#each statuses as value (value)}{@render filter(value, statusLabels[value], data.counts[value] ?? 0)}{/each}
+		<FilterLink href={href('')} label="All" active={status === ''} count={total} />
+		{#each statuses as value (value)}
+			<FilterLink
+				href={href(value)}
+				label={statusLabels[value]}
+				active={status === value}
+				count={data.counts[value] ?? 0}
+			/>
+		{/each}
 	</nav>
 	{#if data.applications.items.length > 0}
 		<ApplicationList items={data.applications.items} base="/admin/applications" showApplicant />

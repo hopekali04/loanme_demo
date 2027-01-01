@@ -14,9 +14,7 @@ import com.fintech.loanportal.repository.LoanApplicationRepository;
 import com.fintech.loanportal.repository.LoanProductRepository;
 import com.fintech.loanportal.service.LoanCalculator.Quote;
 import java.math.BigDecimal;
-import java.text.NumberFormat;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -89,8 +87,10 @@ public class LoanService {
     }
 
     @Transactional(readOnly = true)
-    public Page<LoanApplication> listForUser(Long userId, Pageable page) {
-        return applications.findByUserId(userId, page);
+    public Page<LoanApplication> listForUser(Long userId, ApplicationStatus status, Pageable page) {
+        return status == null
+                ? applications.findByUserId(userId, page)
+                : applications.findByUserIdAndStatus(userId, status, page);
     }
 
     @Transactional(readOnly = true)
@@ -159,16 +159,12 @@ public class LoanService {
     private static void checkLimits(LoanProduct product, BigDecimal amount, int termMonths) {
         if (amount.compareTo(product.getMinAmount()) < 0 || amount.compareTo(product.getMaxAmount()) > 0) {
             throw new InvalidFieldException("amount", "Enter an amount from %s to %s".formatted(
-                    kwacha(product.getMinAmount()), kwacha(product.getMaxAmount())));
+                    Kwacha.whole(product.getMinAmount()), Kwacha.whole(product.getMaxAmount())));
         }
         if (termMonths < product.getMinTermMonths() || termMonths > product.getMaxTermMonths()) {
             throw new InvalidFieldException("termMonths", "Choose a term from %d to %d months".formatted(
                     product.getMinTermMonths(), product.getMaxTermMonths()));
         }
-    }
-
-    private static String kwacha(BigDecimal amount) {
-        return "MK" + NumberFormat.getIntegerInstance(Locale.UK).format(amount);
     }
 
     private static boolean isBlank(String value) {

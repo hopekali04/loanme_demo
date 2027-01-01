@@ -1,11 +1,13 @@
-import type { ApplicationStatus, DocumentType, EmploymentStatus } from './types';
+import type { ApplicationStatus, DocumentType, EmploymentStatus, PaymentMethod } from './types';
 
 export const statusLabels: Record<ApplicationStatus, string> = {
 	SUBMITTED: 'Submitted',
 	UNDER_REVIEW: 'Under review',
 	APPROVED: 'Approved',
 	REJECTED: 'Rejected',
-	WITHDRAWN: 'Withdrawn'
+	WITHDRAWN: 'Withdrawn',
+	PAID_OUT: 'Paid out',
+	REPAID: 'Repaid'
 };
 
 export const employmentLabels: Record<EmploymentStatus, string> = {
@@ -24,5 +26,13 @@ export const documentLabels: Record<DocumentType, string> = {
 	OTHER: 'Other document'
 };
 
+export const paymentLabels: Record<PaymentMethod, string> = {
+	BANK_TRANSFER: 'Bank transfer',
+	AIRTEL_MONEY: 'Airtel Money',
+	TNM_MPAMBA: 'TNM Mpamba',
+	CASH: 'Cash'
+};
+
 export const isOpen = (status: ApplicationStatus) => status === 'SUBMITTED' || status === 'UNDER_REVIEW';
+export const hasLoan = (status: ApplicationStatus) => status === 'PAID_OUT' || status === 'REPAID';
 export const hasEmployer = (status: EmploymentStatus | '') => status.startsWith('EMPLOYED');

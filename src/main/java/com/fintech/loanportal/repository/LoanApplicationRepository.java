@@ -15,6 +15,9 @@ public interface LoanApplicationRepository extends JpaRepository<LoanApplication
     @EntityGraph(attributePaths = {"user", "product"})
     Page<LoanApplication> findByUserId(Long userId, Pageable page);
 
+    @EntityGraph(attributePaths = {"user", "product"})
+    Page<LoanApplication> findByUserIdAndStatus(Long userId, ApplicationStatus status, Pageable page);
+
     Optional<LoanApplication> findByIdAndUserId(Long id, Long userId);
 
     @EntityGraph(attributePaths = {"user", "product"})

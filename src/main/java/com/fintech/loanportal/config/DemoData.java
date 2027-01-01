@@ -1,15 +1,20 @@
 package com.fintech.loanportal.config;
 
 import com.fintech.loanportal.dto.ApplyRequest;
+import com.fintech.loanportal.dto.PaymentRequest;
 import com.fintech.loanportal.entity.DocumentType;
 import com.fintech.loanportal.entity.EmploymentStatus;
 import com.fintech.loanportal.entity.LoanType;
+import com.fintech.loanportal.entity.PaymentMethod;
 import com.fintech.loanportal.entity.RoleName;
 import com.fintech.loanportal.service.DocumentService;
 import com.fintech.loanportal.service.LoanService;
+import com.fintech.loanportal.service.RepaymentService;
 import com.fintech.loanportal.service.UserService;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.LocalDate;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -26,13 +31,23 @@ public class DemoData implements ApplicationRunner {
     private final UserService users;
     private final LoanService loans;
     private final DocumentService documents;
+    private final RepaymentService repayments;
     private final JdbcTemplate jdbc;
+    private final Clock clock;
 
-    public DemoData(UserService users, LoanService loans, DocumentService documents, JdbcTemplate jdbc) {
+    public DemoData(
+            UserService users,
+            LoanService loans,
+            DocumentService documents,
+            RepaymentService repayments,
+            JdbcTemplate jdbc,
+            Clock clock) {
         this.users = users;
         this.loans = loans;
         this.documents = documents;
+        this.repayments = repayments;
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -50,6 +65,10 @@ public class DemoData implements ApplicationRunner {
                 "Second-year tuition at MUBAS", "780000", "260000", "0", "Nico Holdings");
         loans.startReview(fees, admin);
         loans.approve(fees, "Payslips and fee invoice checked.", admin);
+        LocalDate today = LocalDate.now(clock);
+        repayments.payOut(fees, today.minusMonths(2).plusDays(5), admin);
+        repayments.recordPayment(fees, new PaymentRequest(new BigDecimal("83604.10"), today.minusMonths(1).plusDays(3),
+                PaymentMethod.AIRTEL_MONEY, "MP261204.1031.A58213"), admin);
 
         long minibus = apply(chikondi, 31, LoanType.AUTO, "18000000", 48,
                 "Minibus for the Limbe to Blantyre route", "780000", "260000", "88000", "Nico Holdings");
@@ -72,6 +91,9 @@ public class DemoData implements ApplicationRunner {
         long house = apply(tamanda, 47, LoanType.HOME, "12000000", 120,
                 "Finish building a house in Chigumula", "1900000", "400000", "0", "Queen Elizabeth Central Hospital");
         loans.approve(house, null, admin);
+        repayments.payOut(house, today.minusDays(44), admin);
+        repayments.recordPayment(house, new PaymentRequest(new BigDecimal("150000"), today.minusDays(10),
+                PaymentMethod.BANK_TRANSFER, "FT26356HK2"), admin);
         apply(limbani, 0, LoanType.BUSINESS, "800000", 12,
                 "Irrigation pump for a tomato plot", "650000", "210000", "0", null);
     }

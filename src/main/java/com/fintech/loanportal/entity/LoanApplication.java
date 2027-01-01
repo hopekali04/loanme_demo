@@ -119,7 +119,9 @@ public class LoanApplication {
 
     public void changeStatus(ApplicationStatus next, String note, User actor) {
         if (!status.canBecome(next)) {
-            throw new ConflictException("This application is already " + status.label() + ".");
+            throw new ConflictException(next == ApplicationStatus.PAID_OUT && status.isOpen()
+                    ? "Approve this application before paying it out."
+                    : "This application is already " + status.label() + ".");
         }
         if (next == ApplicationStatus.APPROVED || next == ApplicationStatus.REJECTED) {
             this.decisionNote = note;

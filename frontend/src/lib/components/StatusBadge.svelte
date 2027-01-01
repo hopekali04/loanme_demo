@@ -9,7 +9,9 @@
 		UNDER_REVIEW: 'bg-warning-soft text-warning',
 		APPROVED: 'bg-accent-soft text-accent',
 		REJECTED: 'bg-danger-soft text-danger',
-		WITHDRAWN: 'bg-sunken text-muted'
+		WITHDRAWN: 'bg-sunken text-muted',
+		PAID_OUT: 'bg-accent text-on-accent',
+		REPAID: 'bg-sunken text-ink'
 	};
 </script>
 

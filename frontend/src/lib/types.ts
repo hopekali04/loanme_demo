@@ -46,7 +46,7 @@ export interface Quote {
 	schedule: Instalment[];
 }
 
-export type ApplicationStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+export type ApplicationStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN' | 'PAID_OUT' | 'REPAID';
 
 export type EmploymentStatus =
 	'EMPLOYED_FULL_TIME' | 'EMPLOYED_PART_TIME' | 'SELF_EMPLOYED' | 'RETIRED' | 'STUDENT' | 'UNEMPLOYED';
@@ -103,4 +103,47 @@ export interface LoanDocument {
 	rejectReason: string | null;
 	uploadedAt: string;
 	checkedAt: string | null;
+}
+
+export type PaymentMethod = 'BANK_TRANSFER' | 'AIRTEL_MONEY' | 'TNM_MPAMBA' | 'CASH';
+
+export interface Payment {
+	id: number;
+	amount: number;
+	paidOn: string;
+	method: PaymentMethod;
+	reference: string;
+	cancelled: boolean;
+	cancelReason: string | null;
+	/** Only sent to administrators. */
+	recordedBy?: string;
+}
+
+export interface Loan {
+	paidOutOn: string;
+	total: number;
+	paid: number;
+	outstanding: number;
+	overdue: number;
+	next: { dueOn: string; amount: number } | null;
+	instalments: {
+		number: number;
+		dueOn: string;
+		payment: number;
+		principal: number;
+		interest: number;
+		paid: number;
+		status: 'PAID' | 'OVERDUE' | 'DUE';
+	}[];
+	payments: Payment[];
+}
+
+export interface ActiveLoan {
+	id: number;
+	borrowerName: string;
+	productName: string;
+	amount: number;
+	outstanding: number;
+	overdue: number;
+	nextDueOn: string;
 }

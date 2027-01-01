@@ -7,13 +7,14 @@
 	import DocumentReview from '#lib/components/DocumentReview.svelte';
 	import Facts from '#lib/components/Facts.svelte';
 	import Field from '#lib/components/Field.svelte';
+	import LoanRecords from '#lib/components/LoanRecords.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Panel from '#lib/components/Panel.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import Timeline from '#lib/components/Timeline.svelte';
 	import { Form } from '#lib/form.svelte.ts';
-	import { date, money, moneyExact, months, percent } from '#lib/format.ts';
+	import { date, money, moneyExact, months, percent, today } from '#lib/format.ts';
 	import { employmentLabels, isOpen } from '#lib/labels.ts';
 
 	let { data } = $props();
@@ -25,6 +26,8 @@
 
 	let approving = $state(false);
 	let rejecting = $state(false);
+	let payingOut = $state(false);
+	let paidOutOn = $state('');
 	let note = $state('');
 	let reason = $state('');
 
@@ -49,23 +52,28 @@
 	async function act(path: string, body: unknown, done: string) {
 		await form.send(async () => {
 			await api.post(`/admin/applications/${application.id}/${path}`, body);
-			approving = rejecting = false;
+			approving = rejecting = payingOut = false;
 			toast.success(done);
 			await invalidateAll();
 		});
 	}
 
-	function decide(event: SubmitEvent, path: 'approve' | 'reject') {
+	function decide(event: SubmitEvent, path: 'approve' | 'reject' | 'loan') {
 		event.preventDefault();
 		if (path === 'approve') act(path, { note }, `${application.reference} is approved`);
+		else if (path === 'loan') act(path, { paidOutOn: paidOutOn || null }, `The payout of ${application.reference} is recorded`);
 		else act(path, { reason }, `${application.reference} is rejected`);
 	}
 
-	function openDialog(which: 'approve' | 'reject') {
+	function openDialog(which: 'approve' | 'reject' | 'payout') {
 		form.errors = {};
 		form.problem = '';
 		if (which === 'approve') approving = true;
-		else rejecting = true;
+		else if (which === 'reject') rejecting = true;
+		else {
+			paidOutOn = today();
+			payingOut = true;
+		}
 	}
 </script>
 
@@ -83,6 +91,8 @@
 		{:else if application.status === 'UNDER_REVIEW'}
 			<Button variant="danger" onclick={() => openDialog('reject')}>Reject</Button>
 			<Button onclick={() => openDialog('approve')}>Approve</Button>
+		{:else if application.status === 'APPROVED'}
+			<Button onclick={() => openDialog('payout')}>Record payout</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
@@ -95,6 +105,10 @@
 					{#each review.concerns as concern (concern)}<li>{concern}</li>{/each}
 				</ul>
 			</Notice>
+		{/if}
+
+		{#if data.loan}
+			<LoanRecords loan={data.loan} path="/admin/applications/{application.id}/loan" />
 		{/if}
 
 		<Panel title="Monthly budget" description="From the figures the applicant gave">
@@ -197,6 +211,31 @@
 		<div class="mt-6 flex flex-wrap justify-end gap-3">
 			<Button variant="secondary" onclick={() => (rejecting = false)}>Cancel</Button>
 			<Button type="submit" variant="danger" loading={form.sending}>Reject</Button>
+		</div>
+	</form>
+</Dialog>
+
+<Dialog bind:open={payingOut} title="Record the payout of {application.reference}">
+	<form novalidate onsubmit={(event) => decide(event, 'loan')}>
+		<p class="text-muted mb-4">
+			Send {money(application.amount)} to {applicant.firstName} first. This only records it and starts the repayment schedule.
+		</p>
+		<Field label="Date the money was sent" error={form.errors.paidOutOn}>
+			{#snippet children(control)}
+				<input
+					{...control}
+					type="date"
+					bind:value={paidOutOn}
+					max={today()}
+					oninput={() => form.clear('paidOutOn')}
+					class="control"
+				/>
+			{/snippet}
+		</Field>
+		{#if form.problem}<div class="mt-4"><Notice tone="danger">{form.problem}</Notice></div>{/if}
+		<div class="mt-6 flex flex-wrap justify-end gap-3">
+			<Button variant="secondary" onclick={() => (payingOut = false)}>Cancel</Button>
+			<Button type="submit" loading={form.sending}>Record payout</Button>
 		</div>
 	</form>
 </Dialog>

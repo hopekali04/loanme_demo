@@ -11,7 +11,10 @@ const dayAndTime = new Intl.DateTimeFormat('en-GB', {
 
 export const money = (amount: number) => `MK${whole.format(amount)}`;
 export const moneyExact = (amount: number) => `MK${exact.format(amount)}`;
-export const date = (iso: string) => day.format(new Date(iso));
+/** A bare calendar day has no time zone, so it is read as local to keep the same day everywhere. */
+export const date = (iso: string) => day.format(new Date(iso.length === 10 ? `${iso}T00:00` : iso));
+/** The lender's day, in the form date inputs use. */
+export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Blantyre' });
 export const dateTime = (iso: string) => dayAndTime.format(new Date(iso));
 export const percent = (value: number) => `${Number(value.toFixed(2))}%`;
 
