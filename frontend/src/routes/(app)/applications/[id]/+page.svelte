@@ -4,6 +4,8 @@
 	import { api } from '#lib/api.ts';
 	import Button from '#lib/components/Button.svelte';
 	import Dialog from '#lib/components/Dialog.svelte';
+	import DocumentList from '#lib/components/DocumentList.svelte';
+	import DocumentUpload from '#lib/components/DocumentUpload.svelte';
 	import Facts from '#lib/components/Facts.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -12,13 +14,17 @@
 	import Timeline from '#lib/components/Timeline.svelte';
 	import { Form } from '#lib/form.svelte.ts';
 	import { money, moneyExact, months, percent } from '#lib/format.ts';
-	import { employmentLabels, isOpen } from '#lib/labels.ts';
+	import { documentLabels, employmentLabels, isOpen } from '#lib/labels.ts';
+	import type { LoanDocument } from '#lib/types.ts';
 
 	let { data } = $props();
 
 	const application = $derived(data.application);
 	const form = new Form();
+	const documentsPath = $derived(`/applications/${application.id}/documents`);
 	let confirming = $state(false);
+	let removing = $state<LoanDocument>();
+	let confirmingRemoval = $state(false);
 
 	async function withdraw() {
 		await form.send(async () => {
@@ -26,6 +32,16 @@
 			toast.success(`${application.reference} is withdrawn`);
 		});
 		confirming = false;
+		await invalidateAll();
+	}
+
+	async function remove() {
+		const { id, fileName } = removing!;
+		await form.send(async () => {
+			await api.delete(`${documentsPath}/${id}`);
+			toast.success(`${fileName} is removed`);
+		});
+		confirmingRemoval = false;
 		await invalidateAll();
 	}
 </script>
@@ -49,6 +65,34 @@
 			<Notice tone="warning" title="We could not approve this loan">
 				<p>{application.decisionNote}</p>
 			</Notice>
+		{/if}
+
+		{#if isOpen(application.status) || data.documents.length > 0}
+			<Panel
+				title="Documents"
+				description={isOpen(application.status) ? 'The reviewer needs your national ID and a proof of income.' : undefined}
+				flush
+			>
+				{#if data.documents.length > 0}
+					<div class={isOpen(application.status) ? 'border-line border-b' : ''}>
+						<DocumentList documents={data.documents} path={documentsPath}>
+							{#snippet actions(document)}
+								{#if isOpen(application.status) && document.status !== 'ACCEPTED'}
+									<Button
+										variant="secondary"
+										aria-label="Remove {document.fileName}"
+										onclick={() => {
+											removing = document;
+											confirmingRemoval = true;
+										}}>Remove</Button
+									>
+								{/if}
+							{/snippet}
+						</DocumentList>
+					</div>
+				{/if}
+				{#if isOpen(application.status)}<DocumentUpload path={documentsPath} />{/if}
+			</Panel>
 		{/if}
 
 		<Panel title="Loan">
@@ -87,5 +131,15 @@
 	<div class="mt-6 flex flex-wrap justify-end gap-3">
 		<Button variant="secondary" onclick={() => (confirming = false)}>Keep application</Button>
 		<Button variant="danger" loading={form.sending} onclick={withdraw}>Withdraw</Button>
+	</div>
+</Dialog>
+
+<Dialog bind:open={confirmingRemoval} title="Remove this document?">
+	<p class="text-muted break-all">
+		{removing ? `${documentLabels[removing.type]}, ${removing.fileName}` : ''}
+	</p>
+	<div class="mt-6 flex flex-wrap justify-end gap-3">
+		<Button variant="secondary" onclick={() => (confirmingRemoval = false)}>Keep document</Button>
+		<Button variant="danger" loading={form.sending} onclick={remove}>Remove</Button>
 	</div>
 </Dialog>
