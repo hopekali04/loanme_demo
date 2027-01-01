@@ -77,3 +77,17 @@ export interface ApplicationDetail extends Omit<ApplicationSummary, 'applicantNa
 	decidedAt: string | null;
 	history: { status: ApplicationStatus; note: string | null; changedBy: string; changedAt: string }[];
 }
+
+export interface AdminApplicationDetail extends ApplicationDetail {
+	review: { applicant: User; repaymentRatio: number; leftAfterCosts: number; concerns: string[] };
+}
+
+export interface AuditEntry {
+	id: number;
+	eventType: string;
+	description: string;
+	applicationId: number | null;
+	createdAt: string;
+	actorName: string | null;
+	actorEmail: string | null;
+}
