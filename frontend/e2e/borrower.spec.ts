@@ -64,11 +64,11 @@ for (const path of ['/', '/login', '/register', '/calculator']) {
 	});
 }
 
-test('the borrower pages are accessible', async ({ page }) => {
-	await signIn(page, 'borrower');
-	for (const path of ['/overview', '/applications', '/applications/1', '/applications/new', '/loan-calculator', '/account']) {
+for (const path of ['/overview', '/applications', '/applications/1', '/applications/new', '/loan-calculator', '/account']) {
+	test(`${path} is accessible`, async ({ page }) => {
+		await signIn(page, 'borrower');
 		await page.goto(path);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 		await expectAccessible(page);
-	}
-});
+	});
+}
