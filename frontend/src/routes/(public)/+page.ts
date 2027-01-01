@@ -1,4 +1,4 @@
-import { api } from '#lib/api.ts';
+import { loadPage } from '#lib/load.ts';
 import type { LoanProduct } from '#lib/types.ts';
 
-export const load = async () => ({ products: await api.get<LoanProduct[]>('/loans/products') });
+export const load = async () => ({ products: await loadPage<LoanProduct[]>('/loans/products') });

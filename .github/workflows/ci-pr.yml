@@ -65,6 +65,7 @@ jobs:
       - name: Start the stack
         env:
           JWT_SECRET: ci-only-secret-that-is-long-enough-for-hs256
+          SPRING_PROFILES_ACTIVE: demo
         run: |
           docker compose up -d --build
           for attempt in $(seq 1 40); do
@@ -73,3 +74,23 @@ jobs:
           done
           docker compose logs
           exit 1
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Browser tests
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          pnpm run test:e2e
+      - name: Upload browser test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report

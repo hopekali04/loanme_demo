@@ -30,3 +30,50 @@ export interface Page<T> {
 	totalItems: number;
 	totalPages: number;
 }
+
+export interface Instalment {
+	number: number;
+	payment: number;
+	principal: number;
+	interest: number;
+	balance: number;
+}
+
+export interface Quote {
+	monthlyPayment: number;
+	totalInterest: number;
+	totalPayable: number;
+	schedule: Instalment[];
+}
+
+export type ApplicationStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+
+export type EmploymentStatus =
+	'EMPLOYED_FULL_TIME' | 'EMPLOYED_PART_TIME' | 'SELF_EMPLOYED' | 'RETIRED' | 'STUDENT' | 'UNEMPLOYED';
+
+export interface ApplicationSummary {
+	id: number;
+	reference: string;
+	productName: string;
+	applicantName: string;
+	amount: number;
+	termMonths: number;
+	monthlyPayment: number;
+	status: ApplicationStatus;
+	submittedAt: string;
+}
+
+export interface ApplicationDetail extends Omit<ApplicationSummary, 'applicantName'> {
+	loanType: LoanType;
+	purpose: string;
+	annualRate: number;
+	totalInterest: number;
+	netMonthlyIncome: number;
+	monthlyExpenses: number;
+	existingRepayments: number;
+	employmentStatus: EmploymentStatus;
+	employerName: string | null;
+	decisionNote: string | null;
+	decidedAt: string | null;
+	history: { status: ApplicationStatus; note: string | null; changedBy: string; changedAt: string }[];
+}

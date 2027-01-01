@@ -22,7 +22,7 @@
 			</p>
 			<div class="mt-7 flex flex-wrap gap-3">
 				<Button href="/register">Create an account</Button>
-				<Button href="/login" variant="secondary">Sign in</Button>
+				<Button href="/calculator" variant="secondary">Calculate a payment</Button>
 			</div>
 		</div>
 		<div class="border-line md:border-l md:pl-10">

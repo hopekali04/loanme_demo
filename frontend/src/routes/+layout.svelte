@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { Toaster, toast } from 'svelte-sonner';
 	import { handleSignedOut } from '#lib/api.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -17,6 +17,9 @@
 	});
 </script>
 
+{#if navigating.to}
+	<div class="progress bg-accent fixed inset-x-0 top-0 z-50 h-0.5" role="progressbar" aria-label="Loading page"></div>
+{/if}
 {@render children()}
 <Toaster
 	theme={theme.dark ? 'dark' : 'light'}
