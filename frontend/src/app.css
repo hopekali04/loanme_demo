@@ -1,0 +1,158 @@
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+	color-scheme: light;
+	--canvas: #f5f7f6;
+	--surface: #ffffff;
+	--sunken: #eef2f0;
+	--line: #d6dfda;
+	--line-strong: #83958c;
+	--ink: #15211c;
+	--muted: #52645b;
+	--accent: #0b6b4b;
+	--accent-hover: #085239;
+	--accent-soft: #e0f0e9;
+	--on-accent: #ffffff;
+	--bar: #0a3b2b;
+	--danger: #b3261e;
+	--danger-hover: #8f1d17;
+	--danger-soft: #fbe9e7;
+	--warning: #7a4d00;
+	--warning-soft: #fdf1d8;
+	--info: #1d5a8a;
+	--info-soft: #e3eff8;
+}
+
+[data-theme='dark'] {
+	color-scheme: dark;
+	--canvas: #0d1311;
+	--surface: #141c19;
+	--sunken: #1b2521;
+	--line: #2a3732;
+	--line-strong: #6f8379;
+	--ink: #e4ece8;
+	--muted: #9dafa6;
+	--accent: #52c796;
+	--accent-hover: #74d8ae;
+	--accent-soft: #15362a;
+	--on-accent: #04231a;
+	--bar: #0a2c20;
+	--danger: #f2958d;
+	--danger-hover: #f7b3ad;
+	--danger-soft: #3b1a18;
+	--warning: #ecc06a;
+	--warning-soft: #35280f;
+	--info: #8cc2ec;
+	--info-soft: #152b3d;
+}
+
+@theme inline {
+	--font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+	--color-canvas: var(--canvas);
+	--color-surface: var(--surface);
+	--color-sunken: var(--sunken);
+	--color-line: var(--line);
+	--color-line-strong: var(--line-strong);
+	--color-ink: var(--ink);
+	--color-muted: var(--muted);
+	--color-accent: var(--accent);
+	--color-accent-hover: var(--accent-hover);
+	--color-accent-soft: var(--accent-soft);
+	--color-on-accent: var(--on-accent);
+	--color-bar: var(--bar);
+	--color-danger: var(--danger);
+	--color-danger-hover: var(--danger-hover);
+	--color-danger-soft: var(--danger-soft);
+	--color-warning: var(--warning);
+	--color-warning-soft: var(--warning-soft);
+	--color-info: var(--info);
+	--color-info-soft: var(--info-soft);
+}
+
+@layer base {
+	html {
+		background: var(--canvas);
+		color: var(--ink);
+	}
+
+	body {
+		@apply font-sans text-[15px] leading-6 antialiased;
+	}
+
+	h1 {
+		@apply text-2xl leading-8 font-semibold;
+	}
+
+	h2 {
+		@apply text-base font-semibold;
+	}
+
+	button:not(:disabled) {
+		cursor: pointer;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+
+	.bg-bar :focus-visible {
+		outline-color: #fff;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation-duration: 0.01ms !important;
+			transition-duration: 0.01ms !important;
+		}
+	}
+}
+
+@layer components {
+	.control {
+		@apply border-line-strong bg-surface text-ink placeholder:text-muted block min-h-10 w-full rounded border px-3 py-2 disabled:opacity-60;
+	}
+
+	.control[aria-invalid='true'] {
+		@apply border-danger;
+	}
+
+	.link {
+		@apply text-accent hover:text-accent-hover font-medium underline underline-offset-2;
+	}
+}
+
+/* Toasts follow the palette above instead of the library defaults. */
+[data-sonner-toaster] {
+	--normal-bg: var(--surface) !important;
+	--normal-border: var(--line) !important;
+	--normal-text: var(--ink) !important;
+	--success-bg: var(--surface) !important;
+	--success-border: var(--accent) !important;
+	--success-text: var(--ink) !important;
+	--error-bg: var(--surface) !important;
+	--error-border: var(--danger) !important;
+	--error-text: var(--ink) !important;
+	--info-bg: var(--surface) !important;
+	--info-border: var(--info) !important;
+	--info-text: var(--ink) !important;
+}
+
+[data-sonner-toast][data-type='success'] [data-icon] {
+	color: var(--accent);
+}
+
+[data-sonner-toast][data-type='error'] [data-icon] {
+	color: var(--danger);
+}
+
+[data-sonner-toast][data-type='info'] [data-icon] {
+	color: var(--info);
+}
