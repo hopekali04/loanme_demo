@@ -1,7 +1,6 @@
 package com.fintech.loanportal.controller;
 
 import com.fintech.loanportal.entity.LoanApplication;
-import com.fintech.loanportal.entity.User;
 import com.fintech.loanportal.service.AdminService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,11 +35,5 @@ public class AdminController {
     public ResponseEntity<LoanApplication> rejectLoanApplication(@PathVariable Long id) {
         LoanApplication loanApplication = adminService.rejectLoanApplication(id);
         return ResponseEntity.ok(loanApplication);
-    }
-
-    @GetMapping("/users")
-    public ResponseEntity<List<User>> getAllUsers() {
-        List<User> users = adminService.getAllUsers();
-        return ResponseEntity.ok(users);
     }
 }

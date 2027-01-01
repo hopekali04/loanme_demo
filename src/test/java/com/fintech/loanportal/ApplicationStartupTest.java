@@ -9,12 +9,8 @@ import com.fintech.loanportal.repository.RoleRepository;
 import com.fintech.loanportal.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.web.servlet.MockMvc;
 
 class ApplicationStartupTest extends IntegrationTest {
-
-    @Autowired
-    private MockMvc mvc;
 
     @Autowired
     private RoleRepository roles;

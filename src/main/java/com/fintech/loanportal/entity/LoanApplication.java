@@ -68,6 +68,7 @@ public class LoanApplication {
     // Relationship to User
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false, foreignKey = @ForeignKey(name = "fk_loan_application_user"))
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private User user;
 
     // Loan Details
