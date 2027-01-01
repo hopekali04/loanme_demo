@@ -10,6 +10,7 @@ import com.fintech.loanportal.entity.User;
 import com.fintech.loanportal.exception.ConflictException;
 import com.fintech.loanportal.exception.InvalidFieldException;
 import com.fintech.loanportal.exception.NotFoundException;
+import com.fintech.loanportal.notification.Notifications;
 import com.fintech.loanportal.repository.LoanApplicationRepository;
 import com.fintech.loanportal.repository.LoanRepository;
 import com.fintech.loanportal.repository.LoanRepository.ActiveLoan;
@@ -31,6 +32,7 @@ public class RepaymentService {
     private final LoanApplicationRepository applications;
     private final UserService users;
     private final AuditService audit;
+    private final Notifications notifications;
     private final Clock clock;
 
     public RepaymentService(
@@ -38,11 +40,13 @@ public class RepaymentService {
             LoanApplicationRepository applications,
             UserService users,
             AuditService audit,
+            Notifications notifications,
             Clock clock) {
         this.loans = loans;
         this.applications = applications;
         this.users = users;
         this.audit = audit;
+        this.notifications = notifications;
         this.clock = clock;
     }
 
@@ -71,9 +75,10 @@ public class RepaymentService {
         requireBetween("paidOutOn", paidOutOn, submittedOn, "the application was sent");
 
         application.changeStatus(ApplicationStatus.PAID_OUT, null, users.get(adminId));
-        loans.save(new Loan(application, paidOutOn, LoanCalculator.quote(
+        Loan loan = loans.save(new Loan(application, paidOutOn, LoanCalculator.quote(
                 application.getAmount(), application.getAnnualRate(), application.getTermMonths())));
         audit.record("LOAN_PAID_OUT", "Paid out " + application.getReference(), adminId, id);
+        notifications.paidOut(application, loan, today());
     }
 
     public void recordPayment(Long id, PaymentRequest request, Long adminId) {
@@ -87,7 +92,7 @@ public class RepaymentService {
         }
 
         User admin = users.get(adminId);
-        loan.addPayment(request.amount(), request.paidOn(), request.method(), request.reference().strip(), admin);
+        Payment payment = loan.addPayment(request.amount(), request.paidOn(), request.method(), request.reference().strip(), admin);
         try {
             loans.flush();
         } catch (DataIntegrityViolationException e) {
@@ -96,6 +101,7 @@ public class RepaymentService {
         LoanApplication application = loan.getApplication();
         audit.record("PAYMENT_RECORDED", "Recorded %s on %s".formatted(
                 Kwacha.exact(request.amount()), application.getReference()), adminId, id);
+        notifications.paymentReceived(application, loan, payment);
         if (loan.getOutstanding().signum() == 0) {
             application.changeStatus(ApplicationStatus.REPAID, null, admin);
         }
@@ -108,6 +114,7 @@ public class RepaymentService {
         LoanApplication application = loan.getApplication();
         audit.record("PAYMENT_CANCELLED", "Cancelled %s on %s".formatted(
                 Kwacha.exact(payment.getAmount()), application.getReference()), adminId, id);
+        notifications.paymentCancelled(application, loan, payment);
         if (application.getStatus() == ApplicationStatus.REPAID) {
             application.changeStatus(ApplicationStatus.PAID_OUT, "A payment was cancelled", admin);
         }
