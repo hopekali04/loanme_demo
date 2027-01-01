@@ -25,16 +25,20 @@ public class AuditLog {
     @Column(updatable = false)
     private Long userId;
 
+    @Column(updatable = false)
+    private Long applicationId;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
     protected AuditLog() {
     }
 
-    public AuditLog(String eventType, String eventDescription, Long userId) {
+    public AuditLog(String eventType, String eventDescription, Long userId, Long applicationId) {
         this.eventType = eventType;
         this.eventDescription = eventDescription;
         this.userId = userId;
+        this.applicationId = applicationId;
         this.createdAt = Instant.now();
     }
 

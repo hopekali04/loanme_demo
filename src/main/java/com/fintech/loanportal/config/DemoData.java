@@ -1,0 +1,87 @@
+package com.fintech.loanportal.config;
+
+import com.fintech.loanportal.dto.ApplyRequest;
+import com.fintech.loanportal.entity.EmploymentStatus;
+import com.fintech.loanportal.entity.LoanType;
+import com.fintech.loanportal.entity.RoleName;
+import com.fintech.loanportal.service.LoanService;
+import com.fintech.loanportal.service.UserService;
+import java.math.BigDecimal;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+/** Sample people and applications for local use. Start with SPRING_PROFILES_ACTIVE=demo. */
+@Component
+@Profile("demo")
+public class DemoData implements ApplicationRunner {
+
+    private static final String PASSWORD = "demo-password";
+
+    private final UserService users;
+    private final LoanService loans;
+    private final JdbcTemplate jdbc;
+
+    public DemoData(UserService users, LoanService loans, JdbcTemplate jdbc) {
+        this.users = users;
+        this.loans = loans;
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public void run(ApplicationArguments args) {
+        if (users.existsByEmail("admin@loanme.test")) {
+            return;
+        }
+        Long admin = user("Thandiwe", "Phiri", "admin", RoleName.ROLE_ADMIN);
+        Long chikondi = user("Chikondi", "Banda", "borrower", RoleName.ROLE_USER);
+        Long mphatso = user("Mphatso", "Mwale", "mphatso", RoleName.ROLE_USER);
+        Long tamanda = user("Tamanda", "Chirwa", "tamanda", RoleName.ROLE_USER);
+        Long limbani = user("Limbani", "Gondwe", "limbani", RoleName.ROLE_USER);
+
+        long fees = apply(chikondi, 64, LoanType.EDUCATION, "1200000", 18,
+                "Second-year tuition at MUBAS", "780000", "260000", "0", "Nico Holdings");
+        loans.startReview(fees, admin);
+        loans.approve(fees, "Payslips and fee invoice checked.", admin);
+
+        long minibus = apply(chikondi, 31, LoanType.AUTO, "18000000", 48,
+                "Minibus for the Limbe to Blantyre route", "780000", "260000", "88000", "Nico Holdings");
+        loans.startReview(minibus, admin);
+        loans.reject(minibus, "Repayments would be higher than your monthly income. "
+                + "You can apply again with a smaller amount or a second applicant's income.", admin);
+
+        long roof = apply(chikondi, 2, LoanType.PERSONAL, "900000", 12,
+                "Roof repairs before the rains", "780000", "260000", "88000", "Nico Holdings");
+        loans.startReview(roof, admin);
+
+        apply(mphatso, 1, LoanType.BUSINESS, "4500000", 24,
+                "Stock for a hardware shop in Area 23", "2400000", "700000", "0", null);
+        apply(tamanda, 4, LoanType.PERSONAL, "3000000", 36,
+                "Medical bills", "420000", "190000", "45000", "Queen Elizabeth Central Hospital");
+        long house = apply(tamanda, 47, LoanType.HOME, "12000000", 120,
+                "Finish building a house in Chigumula", "1900000", "400000", "0", "Queen Elizabeth Central Hospital");
+        loans.approve(house, null, admin);
+        apply(limbani, 0, LoanType.BUSINESS, "800000", 12,
+                "Irrigation pump for a tomato plot", "650000", "210000", "0", null);
+    }
+
+    private Long user(String firstName, String lastName, String mailbox, RoleName role) {
+        return users.create(firstName, lastName, mailbox + "@loanme.test", PASSWORD, role).getId();
+    }
+
+    private long apply(
+            Long userId, int daysAgo, LoanType type, String amount, int months, String purpose,
+            String income, String expenses, String otherLoans, String employer) {
+        long id = loans.apply(userId, new ApplyRequest(
+                type, new BigDecimal(amount), months, purpose,
+                employer == null ? EmploymentStatus.SELF_EMPLOYED : EmploymentStatus.EMPLOYED_FULL_TIME, employer,
+                new BigDecimal(income), new BigDecimal(expenses), new BigDecimal(otherLoans))).getId();
+        jdbc.update("UPDATE loan_applications SET submitted_at = submitted_at - make_interval(days => ?) WHERE id = ?",
+                daysAgo, id);
+        jdbc.update("UPDATE application_status_history SET changed_at = changed_at - make_interval(days => ?)"
+                + " WHERE application_id = ?", daysAgo, id);
+        return id;
+    }
+}

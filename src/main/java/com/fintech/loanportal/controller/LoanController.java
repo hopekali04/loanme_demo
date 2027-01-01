@@ -1,57 +1,39 @@
 package com.fintech.loanportal.controller;
 
-import com.fintech.loanportal.dto.LoanCalculationRequest;
-import com.fintech.loanportal.dto.LoanCalculationResult;
-import com.fintech.loanportal.dto.LoanApplicationRequest;
-import com.fintech.loanportal.entity.LoanApplication;
-import com.fintech.loanportal.entity.User;
-import com.fintech.loanportal.security.CurrentUser;
-import com.fintech.loanportal.security.UserPrincipal;
-import com.fintech.loanportal.service.LoanCalculationService;
-import com.fintech.loanportal.service.LoanApplicationService;
-import com.fintech.loanportal.service.UserService;
+import com.fintech.loanportal.dto.LoanProductResponse;
+import com.fintech.loanportal.dto.QuoteRequest;
+import com.fintech.loanportal.service.LoanCalculator.Quote;
+import com.fintech.loanportal.service.LoanService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/loans")
-@Tag(name = "Loan Management", description = "Endpoints for loan calculation and applications")
+@Tag(name = "Loans")
 public class LoanController {
 
-    @Autowired
-    private LoanCalculationService loanCalculationService;
+    private final LoanService loans;
 
-    @Autowired
-    private LoanApplicationService loanApplicationService;
+    public LoanController(LoanService loans) {
+        this.loans = loans;
+    }
 
-    @Autowired
-    private UserService userService;
+    @GetMapping("/products")
+    @Operation(summary = "List loan types with their rates and limits")
+    public List<LoanProductResponse> products() {
+        return loans.products().stream().map(LoanProductResponse::from).toList();
+    }
 
     @PostMapping("/calculate")
-    public ResponseEntity<LoanCalculationResult> calculateLoan(@Valid @RequestBody LoanCalculationRequest request) {
-        LoanCalculationResult result = loanCalculationService.calculateLoan(request);
-        return ResponseEntity.ok(result);
-    }
-
-    @PostMapping("/apply")
-    @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<LoanApplication> applyForLoan(@Valid @RequestBody LoanApplicationRequest request, @CurrentUser UserPrincipal currentUser) {
-        User user = userService.get(currentUser.getId());
-        LoanApplication loanApplication = loanApplicationService.applyForLoan(request, user);
-        return ResponseEntity.ok(loanApplication);
-    }
-
-    @GetMapping
-    @PreAuthorize("hasRole('USER')")
-    public ResponseEntity<List<LoanApplication>> getLoanApplications(@CurrentUser UserPrincipal currentUser) {
-        User user = userService.get(currentUser.getId());
-        List<LoanApplication> loanApplications = loanApplicationService.getLoanApplicationsForUser(user);
-        return ResponseEntity.ok(loanApplications);
+    @Operation(summary = "Work out the payments for a loan")
+    public Quote calculate(@Valid @RequestBody QuoteRequest request) {
+        return loans.quote(request);
     }
 }

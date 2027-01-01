@@ -22,14 +22,17 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Runs the whole application against a real Postgres that lives as long as the test JVM. */
+/**
+ * Runs the whole application against a real Postgres that lives as long as the test JVM. Set
+ * TEST_DATABASE_URL to an empty database owned by "postgres" to skip starting one.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {
 
     protected static final String PASSWORD = "correct-horse";
     private static final String ADMIN_EMAIL = "admin@loanme.test";
-    private static final EmbeddedPostgres POSTGRES = start();
+    private static final String JDBC_URL = databaseUrl();
 
     @Autowired
     protected MockMvc mvc;
@@ -37,9 +40,13 @@ public abstract class IntegrationTest {
     @Autowired
     protected ObjectMapper json;
 
-    private static EmbeddedPostgres start() {
+    private static String databaseUrl() {
+        String existing = System.getenv("TEST_DATABASE_URL");
+        if (existing != null) {
+            return existing;
+        }
         try {
-            return EmbeddedPostgres.start();
+            return EmbeddedPostgres.start().getJdbcUrl("postgres", "postgres");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -47,7 +54,7 @@ public abstract class IntegrationTest {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> POSTGRES.getJdbcUrl("postgres", "postgres"));
+        registry.add("spring.datasource.url", () -> JDBC_URL);
         registry.add("spring.datasource.username", () -> "postgres");
         registry.add("spring.datasource.password", () -> "postgres");
         registry.add("app.jwt.secret", () -> "test-secret-that-is-long-enough-for-hs256");
