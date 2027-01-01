@@ -57,5 +57,6 @@
 		</Field>
 		<Button type="submit" class="w-full" loading={form.sending}>Sign in</Button>
 	</form>
-	<p class="text-muted mt-6">New to LoanMe? <a class="link" href="/register">Create an account</a></p>
+	<p class="mt-6"><a class="link" href="/forgot-password">Forgot your password?</a></p>
+	<p class="text-muted mt-2">New to LoanMe? <a class="link" href="/register">Create an account</a></p>
 </div>

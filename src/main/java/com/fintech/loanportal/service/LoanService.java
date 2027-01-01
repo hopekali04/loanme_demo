@@ -10,6 +10,7 @@ import com.fintech.loanportal.entity.User;
 import com.fintech.loanportal.exception.ConflictException;
 import com.fintech.loanportal.exception.InvalidFieldException;
 import com.fintech.loanportal.exception.NotFoundException;
+import com.fintech.loanportal.notification.Notifications;
 import com.fintech.loanportal.repository.LoanApplicationRepository;
 import com.fintech.loanportal.repository.LoanProductRepository;
 import com.fintech.loanportal.service.LoanCalculator.Quote;
@@ -32,16 +33,19 @@ public class LoanService {
     private final LoanProductRepository products;
     private final UserService users;
     private final AuditService audit;
+    private final Notifications notifications;
 
     public LoanService(
             LoanApplicationRepository applications,
             LoanProductRepository products,
             UserService users,
-            AuditService audit) {
+            AuditService audit,
+            Notifications notifications) {
         this.applications = applications;
         this.products = products;
         this.users = users;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -83,6 +87,7 @@ public class LoanService {
                     "You already have an open application for this type of loan. Withdraw it before applying again.");
         }
         audit.record("APPLICATION_SUBMITTED", "Submitted " + application.getReference(), userId, application.getId());
+        notifications.applicationReceived(application);
         return application;
     }
 
@@ -121,10 +126,12 @@ public class LoanService {
 
     public void approve(Long id, String note, Long adminId) {
         decide(id, ApplicationStatus.APPROVED, note, adminId, "APPLICATION_APPROVED", "Approved ");
+        notifications.approved(find(id));
     }
 
     public void reject(Long id, String reason, Long adminId) {
         decide(id, ApplicationStatus.REJECTED, reason, adminId, "APPLICATION_REJECTED", "Rejected ");
+        notifications.rejected(find(id));
     }
 
     @Transactional(readOnly = true)

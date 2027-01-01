@@ -56,7 +56,7 @@ test('signed-out visitors return to the page they asked for', async ({ page }) =
 	await expect(page).toHaveURL('/applications');
 });
 
-for (const path of ['/', '/login', '/register', '/calculator']) {
+for (const path of ['/', '/login', '/register', '/forgot-password', '/reset-password#token', '/calculator']) {
 	test(`${path} is accessible`, async ({ page }) => {
 		await page.goto(path);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

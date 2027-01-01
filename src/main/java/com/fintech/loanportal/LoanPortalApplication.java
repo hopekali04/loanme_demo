@@ -2,6 +2,7 @@ package com.fintech.loanportal;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * Main Spring Boot application class for the Fintech Loan Portal.
@@ -22,6 +23,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * @author Fintech Development Team
  * @version 1.0
  */
+@EnableAsync
 @SpringBootApplication
 public class LoanPortalApplication {
     public static void main(String[] args) {

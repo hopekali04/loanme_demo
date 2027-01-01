@@ -7,6 +7,7 @@ import com.fintech.loanportal.entity.LoanApplication;
 import com.fintech.loanportal.exception.ConflictException;
 import com.fintech.loanportal.exception.InvalidFieldException;
 import com.fintech.loanportal.exception.NotFoundException;
+import com.fintech.loanportal.notification.Notifications;
 import com.fintech.loanportal.repository.DocumentRepository;
 import com.fintech.loanportal.repository.LoanApplicationRepository;
 import java.util.List;
@@ -23,12 +24,17 @@ public class DocumentService {
     private final DocumentRepository documents;
     private final LoanApplicationRepository applications;
     private final AuditService audit;
+    private final Notifications notifications;
 
     public DocumentService(
-            DocumentRepository documents, LoanApplicationRepository applications, AuditService audit) {
+            DocumentRepository documents,
+            LoanApplicationRepository applications,
+            AuditService audit,
+            Notifications notifications) {
         this.documents = documents;
         this.applications = applications;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     public record Download(String fileName, String contentType, byte[] content) {
@@ -94,6 +100,7 @@ public class DocumentService {
         Document document = findToCheck(applicationId, documentId);
         document.reject(reason.strip());
         audit.record("DOCUMENT_REJECTED", describe("Rejected", document), adminId, applicationId);
+        notifications.documentRejected(document);
         return document;
     }
 

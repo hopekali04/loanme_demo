@@ -10,6 +10,8 @@ import com.fintech.loanportal.entity.UserStatus;
 import com.fintech.loanportal.exception.ConflictException;
 import com.fintech.loanportal.exception.InvalidFieldException;
 import com.fintech.loanportal.exception.NotFoundException;
+import com.fintech.loanportal.notification.Notifications;
+import com.fintech.loanportal.repository.PasswordResetTokenRepository;
 import com.fintech.loanportal.repository.RoleRepository;
 import com.fintech.loanportal.repository.UserRepository;
 import java.time.Instant;
@@ -28,12 +30,22 @@ public class UserService {
     private final RoleRepository roles;
     private final PasswordEncoder passwords;
     private final AuditService audit;
+    private final PasswordResetTokenRepository resetTokens;
+    private final Notifications notifications;
 
-    public UserService(UserRepository users, RoleRepository roles, PasswordEncoder passwords, AuditService audit) {
+    public UserService(
+            UserRepository users,
+            RoleRepository roles,
+            PasswordEncoder passwords,
+            AuditService audit,
+            PasswordResetTokenRepository resetTokens,
+            Notifications notifications) {
         this.users = users;
         this.roles = roles;
         this.passwords = passwords;
         this.audit = audit;
+        this.resetTokens = resetTokens;
+        this.notifications = notifications;
     }
 
     public User register(RegisterRequest request) {
@@ -85,8 +97,18 @@ public class UserService {
             throw new InvalidFieldException("currentPassword", "This is not your current password");
         }
         user.changePassword(passwords.encode(request.newPassword()));
+        resetTokens.deleteForUser(userId);
         audit.record("PASSWORD_CHANGED", "Changed their password", userId);
+        notifications.passwordChanged(user);
         return user;
+    }
+
+    /** For people who proved they own the mailbox. Also unlocks the account and ends every session. */
+    public void resetPassword(Long userId, String newPassword) {
+        User user = get(userId);
+        user.changePassword(passwords.encode(newPassword));
+        audit.record("PASSWORD_RESET", "Reset their password by email", userId);
+        notifications.passwordChanged(user);
     }
 
     public User changeStatus(Long userId, UserStatus status, Long actorId) {
