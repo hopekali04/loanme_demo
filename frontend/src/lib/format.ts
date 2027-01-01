@@ -25,3 +25,8 @@ export function parseMoney(text: string) {
 	const digits = text.replace(/^\s*mk/i, '').replace(/[\s,]/g, '');
 	return /^\d+(\.\d{1,2})?$/.test(digits) ? Number(digits) : null;
 }
+
+export function fileSize(bytes: number) {
+	const kilobytes = Math.max(1, Math.round(bytes / 1024));
+	return kilobytes < 1024 ? `${kilobytes} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
