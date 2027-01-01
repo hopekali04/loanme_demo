@@ -1,7 +1,7 @@
 package com.fintech.loanportal.entity;
 
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "audit_logs")
@@ -17,7 +17,7 @@ public class AuditLog {
 
     private Long userId;
 
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     public Long getId() {
         return id;
@@ -51,11 +51,11 @@ public class AuditLog {
         this.userId = userId;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
 }

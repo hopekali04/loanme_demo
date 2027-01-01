@@ -1,7 +1,8 @@
 package com.fintech.loanportal.entity;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.Objects;
 
 import org.springframework.data.annotation.CreatedDate;
@@ -165,16 +166,16 @@ public class LoanApplication {
     private ApplicationStatus status = ApplicationStatus.SUBMITTED;
 
     @Column(name = "submitted_at")
-    private LocalDateTime submittedAt;
+    private Instant submittedAt;
 
     @Column(name = "reviewed_at")
-    private LocalDateTime reviewedAt;
+    private Instant reviewedAt;
 
     @Column(name = "approved_at")
-    private LocalDateTime approvedAt;
+    private Instant approvedAt;
 
     @Column(name = "rejected_at")
-    private LocalDateTime rejectedAt;
+    private Instant rejectedAt;
 
     @Size(max = 500, message = "Review notes must not exceed 500 characters")
     @Column(name = "review_notes", length = 500)
@@ -208,11 +209,11 @@ public class LoanApplication {
     // Audit Fields
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @LastModifiedDate
     @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+    private Instant updatedAt;
 
     @Version
     @Column(name = "version")
@@ -277,7 +278,7 @@ public class LoanApplication {
         this.interestRate = interestRate;
         this.loanTermMonths = loanTermMonths;
         this.loanType = loanType;
-        this.submittedAt = LocalDateTime.now();
+        this.submittedAt = Instant.now();
     }
 
     // Business Logic Methods
@@ -287,14 +288,14 @@ public class LoanApplication {
      */
     public void calculateDebtToIncomeRatio() {
         if (monthlyPayment != null && annualIncome != null && annualIncome.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal monthlyIncome = annualIncome.divide(BigDecimal.valueOf(12), 2, BigDecimal.ROUND_HALF_UP);
+            BigDecimal monthlyIncome = annualIncome.divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP);
             BigDecimal totalMonthlyDebt = monthlyPayment;
             
             if (monthlyExpenses != null) {
                 totalMonthlyDebt = totalMonthlyDebt.add(monthlyExpenses);
             }
             
-            this.debtToIncomeRatio = totalMonthlyDebt.divide(monthlyIncome, 4, BigDecimal.ROUND_HALF_UP);
+            this.debtToIncomeRatio = totalMonthlyDebt.divide(monthlyIncome, 4, RoundingMode.HALF_UP);
         }
     }
 
@@ -337,7 +338,7 @@ public class LoanApplication {
         
         // Loan amount relative to income
         if (annualIncome != null && loanAmount != null) {
-            BigDecimal loanToIncomeRatio = loanAmount.divide(annualIncome, 4, BigDecimal.ROUND_HALF_UP);
+            BigDecimal loanToIncomeRatio = loanAmount.divide(annualIncome, 4, RoundingMode.HALF_UP);
             if (loanToIncomeRatio.compareTo(BigDecimal.valueOf(0.5)) > 0) riskPoints += 15;
             else if (loanToIncomeRatio.compareTo(BigDecimal.valueOf(0.3)) > 0) riskPoints += 8;
         }
@@ -364,7 +365,7 @@ public class LoanApplication {
     public void submit() {
         if (this.status == ApplicationStatus.DRAFT) {
             this.status = ApplicationStatus.SUBMITTED;
-            this.submittedAt = LocalDateTime.now();
+            this.submittedAt = Instant.now();
             calculateDebtToIncomeRatio();
             assessRiskLevel();
         }
@@ -375,8 +376,8 @@ public class LoanApplication {
      */
     public void approve(String reviewNotes) {
         this.status = ApplicationStatus.APPROVED;
-        this.approvedAt = LocalDateTime.now();
-        this.reviewedAt = LocalDateTime.now();
+        this.approvedAt = Instant.now();
+        this.reviewedAt = Instant.now();
         this.reviewNotes = reviewNotes;
     }
 
@@ -385,8 +386,8 @@ public class LoanApplication {
      */
     public void reject(String rejectionReason) {
         this.status = ApplicationStatus.REJECTED;
-        this.rejectedAt = LocalDateTime.now();
-        this.reviewedAt = LocalDateTime.now();
+        this.rejectedAt = Instant.now();
+        this.reviewedAt = Instant.now();
         this.rejectionReason = rejectionReason;
     }
 
@@ -406,7 +407,7 @@ public class LoanApplication {
      */
     public long getApplicationAgeInDays() {
         if (submittedAt != null) {
-            return java.time.Duration.between(submittedAt, LocalDateTime.now()).toDays();
+            return java.time.Duration.between(submittedAt, Instant.now()).toDays();
         }
         return 0;
     }
@@ -483,17 +484,17 @@ public class LoanApplication {
     public ApplicationStatus getStatus() { return status; }
     public void setStatus(ApplicationStatus status) { this.status = status; }
 
-    public LocalDateTime getSubmittedAt() { return submittedAt; }
-    public void setSubmittedAt(LocalDateTime submittedAt) { this.submittedAt = submittedAt; }
+    public Instant getSubmittedAt() { return submittedAt; }
+    public void setSubmittedAt(Instant submittedAt) { this.submittedAt = submittedAt; }
 
-    public LocalDateTime getReviewedAt() { return reviewedAt; }
-    public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
+    public Instant getReviewedAt() { return reviewedAt; }
+    public void setReviewedAt(Instant reviewedAt) { this.reviewedAt = reviewedAt; }
 
-    public LocalDateTime getApprovedAt() { return approvedAt; }
-    public void setApprovedAt(LocalDateTime approvedAt) { this.approvedAt = approvedAt; }
+    public Instant getApprovedAt() { return approvedAt; }
+    public void setApprovedAt(Instant approvedAt) { this.approvedAt = approvedAt; }
 
-    public LocalDateTime getRejectedAt() { return rejectedAt; }
-    public void setRejectedAt(LocalDateTime rejectedAt) { this.rejectedAt = rejectedAt; }
+    public Instant getRejectedAt() { return rejectedAt; }
+    public void setRejectedAt(Instant rejectedAt) { this.rejectedAt = rejectedAt; }
 
     public String getReviewNotes() { return reviewNotes; }
     public void setReviewNotes(String reviewNotes) { this.reviewNotes = reviewNotes; }
@@ -519,11 +520,11 @@ public class LoanApplication {
     public Boolean getRequiresManualReview() { return requiresManualReview; }
     public void setRequiresManualReview(Boolean requiresManualReview) { this.requiresManualReview = requiresManualReview; }
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 
     public Long getVersion() { return version; }
     public void setVersion(Long version) { this.version = version; }
