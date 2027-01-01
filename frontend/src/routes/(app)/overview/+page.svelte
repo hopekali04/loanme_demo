@@ -5,7 +5,7 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Panel from '#lib/components/Panel.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
-	import { date, money, months } from '#lib/format.ts';
+	import { date, money, moneyExact, months } from '#lib/format.ts';
 	import { isOpen } from '#lib/labels.ts';
 	import { session } from '#lib/session.svelte.ts';
 
@@ -22,6 +22,27 @@
 </PageHeader>
 
 <div class="space-y-6">
+	{#if data.loans.length > 0}
+		<Panel title="Your loans" flush>
+			<ul class="divide-line divide-y">
+				{#each data.loans as { application, loan } (application.id)}
+					<li class="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+						<div class="tabular-nums">
+							<p class="font-medium">{application.productName}</p>
+							<p class="mt-0.5">{moneyExact(loan.outstanding)} left to pay</p>
+							{#if loan.overdue > 0}
+								<p class="text-danger font-medium">{moneyExact(loan.overdue)} is overdue</p>
+							{:else if loan.next}
+								<p class="text-muted">{moneyExact(loan.next.amount)} due {date(loan.next.dueOn)}</p>
+							{/if}
+						</div>
+						<Button href="/applications/{application.id}" variant="secondary">View repayments</Button>
+					</li>
+				{/each}
+			</ul>
+		</Panel>
+	{/if}
+
 	{#if open.length > 0}
 		<Panel title="In progress" flush>
 			<ul class="divide-line divide-y">

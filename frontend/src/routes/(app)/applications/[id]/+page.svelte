@@ -7,6 +7,7 @@
 	import DocumentList from '#lib/components/DocumentList.svelte';
 	import DocumentUpload from '#lib/components/DocumentUpload.svelte';
 	import Facts from '#lib/components/Facts.svelte';
+	import LoanPanel from '#lib/components/LoanPanel.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Panel from '#lib/components/Panel.svelte';
@@ -66,6 +67,8 @@
 				<p>{application.decisionNote}</p>
 			</Notice>
 		{/if}
+
+		{#if data.loan}<LoanPanel loan={data.loan} />{/if}
 
 		{#if isOpen(application.status) || data.documents.length > 0}
 			<Panel

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { money, moneyExact, months, parseMoney, percent } from './format';
+import { date, money, moneyExact, months, parseMoney, percent } from './format';
 
 describe('money', () => {
 	it('groups thousands', () => {
@@ -27,4 +27,8 @@ it('shows long terms in years', () => {
 it('drops trailing zeros from rates', () => {
 	expect(percent(36)).toBe('36%');
 	expect(percent(33.5)).toBe('33.5%');
+});
+
+it('a calendar day stays the same in every time zone', () => {
+	expect(date('2027-01-06')).toBe('6 Jan 2027');
 });
