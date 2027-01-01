@@ -9,5 +9,4 @@ public interface AdminService {
     List<LoanApplication> getAllLoanApplications();
     LoanApplication approveLoanApplication(Long applicationId);
     LoanApplication rejectLoanApplication(Long applicationId);
-    List<User> getAllUsers();
 }
