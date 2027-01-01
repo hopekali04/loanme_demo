@@ -86,6 +86,19 @@ public abstract class IntegrationTest {
         return json.readTree(body).get("id").asLong();
     }
 
+    /** A personal loan of MK900,000 over 12 months at 36%, which is MK90,415.88 a month. */
+    protected long applicationOf(Cookie session) throws Exception {
+        String body = mvc.perform(post("/api/applications").with(csrf()).cookie(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"loanType":"PERSONAL","amount":900000,"termMonths":12,"purpose":"School fees",
+                                 "employmentStatus":"SELF_EMPLOYED","netMonthlyIncome":780000,
+                                 "monthlyExpenses":260000,"existingRepayments":0}"""))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(body).get("id").asLong();
+    }
+
     private Cookie session(String path, Object body) throws Exception {
         return mvc.perform(post(path).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)

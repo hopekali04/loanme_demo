@@ -145,16 +145,4 @@ class DocumentTest extends IntegrationTest {
         return mvc.perform(post(review + "/" + id + "/" + action).with(csrf()).cookie(admin)
                 .contentType(MediaType.APPLICATION_JSON).content(body == null ? "" : body));
     }
-
-    private long applicationOf(Cookie session) throws Exception {
-        String body = mvc.perform(post("/api/applications").with(csrf()).cookie(session)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"loanType":"PERSONAL","amount":900000,"termMonths":12,"purpose":"School fees",
-                                 "employmentStatus":"SELF_EMPLOYED","netMonthlyIncome":780000,
-                                 "monthlyExpenses":260000,"existingRepayments":0}"""))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        return json.readTree(body).get("id").asLong();
-    }
 }
