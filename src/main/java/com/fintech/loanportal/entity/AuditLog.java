@@ -1,6 +1,11 @@
 package com.fintech.loanportal.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.time.Instant;
 
 @Entity
@@ -11,51 +16,45 @@ public class AuditLog {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, updatable = false)
     private String eventType;
 
+    @Column(nullable = false, updatable = false)
     private String eventDescription;
 
+    @Column(updatable = false)
     private Long userId;
 
+    @Column(nullable = false, updatable = false)
     private Instant createdAt;
+
+    protected AuditLog() {
+    }
+
+    public AuditLog(String eventType, String eventDescription, Long userId) {
+        this.eventType = eventType;
+        this.eventDescription = eventDescription;
+        this.userId = userId;
+        this.createdAt = Instant.now();
+    }
 
     public Long getId() {
         return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
     }
 
     public String getEventType() {
         return eventType;
     }
 
-    public void setEventType(String eventType) {
-        this.eventType = eventType;
-    }
-
     public String getEventDescription() {
         return eventDescription;
-    }
-
-    public void setEventDescription(String eventDescription) {
-        this.eventDescription = eventDescription;
     }
 
     public Long getUserId() {
         return userId;
     }
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
-
     public Instant getCreatedAt() {
         return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 }
