@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Banknote from '@lucide/svelte/icons/banknote';
 	import Calculator from '@lucide/svelte/icons/calculator';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
@@ -30,6 +31,7 @@
 	];
 	const adminLinks = [
 		{ href: '/admin/applications', label: 'Applications', icon: FileText },
+		{ href: '/admin/loans', label: 'Loans', icon: Banknote },
 		{ href: '/admin/users', label: 'Users', icon: Users },
 		{ href: '/admin/audit-log', label: 'Audit log', icon: ScrollText },
 		account
