@@ -23,7 +23,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * @version 1.0
  */
 @SpringBootApplication
-@EnableMethodSecurity(prePostEnabled = true)  // Enable method-level security
 public class LoanPortalApplication {
     public static void main(String[] args) {
         SpringApplication.run(LoanPortalApplication.class, args);

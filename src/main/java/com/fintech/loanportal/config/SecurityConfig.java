@@ -1,166 +1,83 @@
 package com.fintech.loanportal.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fintech.loanportal.repository.UserRepository;
 import com.fintech.loanportal.security.JwtAuthenticationFilter;
-import com.fintech.loanportal.security.JwtAuthenticationEntryPoint;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.fintech.loanportal.security.JwtTokenProvider;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
-import java.util.Arrays;
-
-/**
- * Spring Security configuration for the Loan Portal application.
- * 
- * Security Features:
- * - JWT-based stateless authentication
- * - Role-based authorization (USER, ADMIN)
- * - CORS configuration for frontend integration
- * - Security headers for XSS and clickjacking protection
- * - BCrypt password encryption
- * - Rate limiting and CSRF protection
- * 
- * Public endpoints:
- * - /api/auth/** (login, register)
- * - /api/loans/calculate (loan calculator)
- * - /swagger-ui/** (API documentation)
- * - /actuator/health (health checks)
- */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
-    @Autowired
-    private JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+    private final ObjectMapper json;
 
-    @Autowired
-    private JwtAuthenticationFilter jwtAuthenticationFilter;
-
-    /**
-     * Password encoder using BCrypt with strength 12 for enhanced security.
-     * BCrypt is specifically designed for password hashing and includes salt.
-     */
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12);
+    public SecurityConfig(ObjectMapper json) {
+        this.json = json;
     }
 
-    /**
-     * Authentication manager for handling login requests.
-     */
     @Bean
-    public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration authConfig) throws Exception {
-        return authConfig.getAuthenticationManager();
+    PasswordEncoder passwordEncoder(@Value("${app.security.bcrypt-strength}") int strength) {
+        return new BCryptPasswordEncoder(strength);
     }
 
-    /**
-     * CORS configuration to allow frontend integration.
-     * Configured for development and production environments.
-     */
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList(
-            "http://localhost:3000",  // React development server
-            "https://loan-portal.com", // Production domain
-            "https://app.loan-portal.com"
-            // TODO: Get URL from Environmental variables
-        ));
-        configuration.setAllowedMethods(Arrays.asList(
-            "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"
-        ));
-        configuration.setAllowedHeaders(Arrays.asList(
-            "Authorization", "Content-Type", "X-Requested-With", 
-            "X-Request-ID", "X-Correlation-ID"
-        ));
-        configuration.setAllowCredentials(true);
-        configuration.setMaxAge(3600L); // Cache preflight for 1 hour
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
+    AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
     }
 
-    /**
-     * Main security filter chain configuration.
-     * 
-     * Security measures:
-     * - Stateless session management
-     * - JWT authentication filter
-     * - Role-based endpoint protection
-     * - Security headers for XSS/clickjacking protection
-     * - CSRF protection for state-changing operations
-     */
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http
-            // CORS and CSRF configuration
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .csrf(AbstractHttpConfigurer::disable)  // JWT is stateless, CSRF not needed
-            
-            // Session management - stateless for JWT
-            .sessionManagement(session -> 
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            
-            // Exception handling
-            .exceptionHandling(ex -> 
-                ex.authenticationEntryPoint(jwtAuthenticationEntryPoint))
-            
-            // Authorization rules
-            .authorizeHttpRequests(authz -> authz
-                // Public endpoints - no authentication required
-                .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/loans/calculate").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/loans/rates").permitAll()
-                
-                // API documentation
-                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                
-                // Health checks
-                .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                
-                // Admin endpoints - require ADMIN role
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/api/applications/all").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/applications/*/status").hasRole("ADMIN")
-                
-                // User endpoints - require authentication
-                .requestMatchers("/api/applications/**").hasAnyRole("USER", "ADMIN")
-                .requestMatchers("/api/users/profile").hasAnyRole("USER", "ADMIN")
-                
-                // All other requests require authentication
-                .anyRequest().authenticated()
-            )
-            
-            // Security headers for protection against common attacks
-            .headers(headers -> headers
-                .frameOptions().deny()  // Prevent clickjacking
-                .contentTypeOptions().and()  // Prevent MIME type sniffing
-                .httpStrictTransportSecurity(hsts -> hsts
-                    .maxAgeInSeconds(31536000)  // 1 year
-                    .includeSubDomains(true)
-                )
-                .referrerPolicy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)
-            );
+    SecurityFilterChain filterChain(HttpSecurity http, JwtTokenProvider tokens, UserRepository users) throws Exception {
+        // The browser app reads the XSRF-TOKEN cookie and sends it back in a header. A null attribute
+        // name makes Spring load the token on every request, so the cookie is there before the first POST.
+        CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
+        csrfHandler.setCsrfRequestAttributeName(null);
+        CookieCsrfTokenRepository csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfTokens.setCookiePath("/");
 
-        // Add JWT filter before username/password authentication
-        http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        return http
+                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokens).csrfTokenRequestHandler(csrfHandler))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, e) ->
+                                writeProblem(response, HttpStatus.UNAUTHORIZED, "Sign in to continue."))
+                        .accessDeniedHandler((request, response, e) ->
+                                writeProblem(response, HttpStatus.FORBIDDEN, "You do not have access to this.")))
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/api/auth/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/loans/calculate").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .anyRequest().authenticated())
+                .addFilterBefore(new JwtAuthenticationFilter(tokens, users), UsernamePasswordAuthenticationFilter.class)
+                .build();
+    }
 
-        return http.build();
+    private void writeProblem(HttpServletResponse response, HttpStatus status, String detail) throws IOException {
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        json.writeValue(response.getOutputStream(), ProblemDetail.forStatusAndDetail(status, detail));
     }
 }

@@ -42,7 +42,7 @@ public class LoanController {
     @PostMapping("/apply")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<LoanApplication> applyForLoan(@Valid @RequestBody LoanApplicationRequest request, @CurrentUser UserPrincipal currentUser) {
-        User user = userService.getUserByEmail(currentUser.getUserEmail());
+        User user = userService.get(currentUser.getId());
         LoanApplication loanApplication = loanApplicationService.applyForLoan(request, user);
         return ResponseEntity.ok(loanApplication);
     }
@@ -50,7 +50,7 @@ public class LoanController {
     @GetMapping
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<List<LoanApplication>> getLoanApplications(@CurrentUser UserPrincipal currentUser) {
-        User user = userService.getUserByEmail(currentUser.getUserEmail());
+        User user = userService.get(currentUser.getId());
         List<LoanApplication> loanApplications = loanApplicationService.getLoanApplicationsForUser(user);
         return ResponseEntity.ok(loanApplications);
     }

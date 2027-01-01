@@ -1,90 +1,71 @@
 package com.fintech.loanportal.controller;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.fintech.loanportal.dto.LoginRequest;
+import com.fintech.loanportal.dto.RegisterRequest;
+import com.fintech.loanportal.dto.UserResponse;
+import com.fintech.loanportal.entity.User;
+import com.fintech.loanportal.security.SessionCookie;
+import com.fintech.loanportal.security.UserPrincipal;
+import com.fintech.loanportal.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fintech.loanportal.dto.JwtAuthenticationResponse;
-import com.fintech.loanportal.dto.LoginRequest;
-import com.fintech.loanportal.dto.RegisterRequest;
-import com.fintech.loanportal.entity.User;
-import com.fintech.loanportal.security.JwtTokenProvider;
-import com.fintech.loanportal.service.AuditService;
-import com.fintech.loanportal.service.UserService;
-
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
-
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "Authentication", description = "Endpoints for user authentication and registration")
+@Tag(name = "Authentication")
 public class AuthController {
 
-    private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
+    private final AuthenticationManager authentication;
+    private final UserService users;
+    private final SessionCookie cookie;
 
-    @Autowired
-    private AuthenticationManager authenticationManager;
+    public AuthController(AuthenticationManager authentication, UserService users, SessionCookie cookie) {
+        this.authentication = authentication;
+        this.users = users;
+        this.cookie = cookie;
+    }
 
-    @Autowired
-    private UserService userService;
-
-    @Autowired
-    private JwtTokenProvider tokenProvider;
-
-    @Autowired
-    private AuditService auditService;
-
-    @Operation(summary = "User Login", description = "Authenticates a user and returns a JWT token.")
-    @ApiResponse(responseCode = "200", description = "Login successful")
-    @ApiResponse(responseCode = "401", description = "Invalid credentials")
     @PostMapping("/login")
-    public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest, HttpServletRequest request) {
+    @Operation(summary = "Sign in and receive a session cookie")
+    public ResponseEntity<UserResponse> login(@Valid @RequestBody LoginRequest request) {
         try {
-            Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            loginRequest.getEmail(),
-                            loginRequest.getPassword()
-                    )
-            );
-
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            String jwt = tokenProvider.generateAccessToken(authentication);
-            
-            User user = userService.getUserByEmail(loginRequest.getEmail());
-            auditService.logEvent("USER_LOGIN_SUCCESS", "User logged in successfully: " + user.getEmail(), user.getId(), request);
-
-            return ResponseEntity.ok(new JwtAuthenticationResponse(jwt));
-        } catch (Exception e) {
-            auditService.logEvent("USER_LOGIN_FAILURE", "Failed login attempt for email: " + loginRequest.getEmail(), null, request);
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
+            UserPrincipal principal = (UserPrincipal) authentication
+                    .authenticate(UsernamePasswordAuthenticationToken.unauthenticated(
+                            request.email(), request.password()))
+                    .getPrincipal();
+            return signedIn(HttpStatus.OK, users.recordLogin(principal.getId()));
+        } catch (BadCredentialsException e) {
+            users.recordFailedLogin(request.email());
+            throw e;
         }
     }
 
-    @Operation(summary = "User Registration", description = "Registers a new user.")
-    @ApiResponse(responseCode = "201", description = "User registered successfully")
-    @ApiResponse(responseCode = "400", description = "User already exists")
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterRequest registerRequest, HttpServletRequest request) {
-        if (userService.existsByEmail(registerRequest.getEmail())) {
-            return new ResponseEntity<>("Email address already in use!", HttpStatus.BAD_REQUEST);
-        }
+    @Operation(summary = "Create a borrower account and sign in")
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return signedIn(HttpStatus.CREATED, users.register(request));
+    }
 
-        User user = userService.registerUser(registerRequest);
-        auditService.logEvent("USER_REGISTRATION_SUCCESS", "New user registered: " + user.getEmail(), user.getId(), request);
+    @PostMapping("/logout")
+    @Operation(summary = "Clear the session cookie")
+    public ResponseEntity<Void> logout() {
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.clear()).build();
+    }
 
-        return new ResponseEntity<>("User registered successfully", HttpStatus.CREATED);
+    private ResponseEntity<UserResponse> signedIn(HttpStatus status, User user) {
+        return ResponseEntity.status(status)
+                .header(HttpHeaders.SET_COOKIE, cookie.issue(user))
+                .body(UserResponse.from(user));
     }
 }
