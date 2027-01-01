@@ -4,6 +4,7 @@
 	import { api } from '#lib/api.ts';
 	import Button from '#lib/components/Button.svelte';
 	import Dialog from '#lib/components/Dialog.svelte';
+	import DocumentReview from '#lib/components/DocumentReview.svelte';
 	import Facts from '#lib/components/Facts.svelte';
 	import Field from '#lib/components/Field.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -113,6 +114,13 @@
 				Loan repayments would take {share}% of take-home pay. The limit is 30%.
 			</p>
 		</Panel>
+
+		<DocumentReview
+			documents={data.documents}
+			path="/admin/applications/{application.id}/documents"
+			applicant={applicant.firstName}
+			open={isOpen(application.status)}
+		/>
 
 		<Panel title="Loan">
 			<Facts
