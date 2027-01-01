@@ -2,8 +2,6 @@ package com.fintech.loanportal;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.cache.annotation.EnableCaching;
-import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * Main Spring Boot application class for the Fintech Loan Portal.
@@ -25,8 +23,6 @@ import org.springframework.scheduling.annotation.EnableAsync;
  * @version 1.0
  */
 @SpringBootApplication
-@EnableCaching      // Enable Spring Cache abstraction
-@EnableAsync        // Enable asynchronous processing
 @EnableMethodSecurity(prePostEnabled = true)  // Enable method-level security
 public class LoanPortalApplication {
     public static void main(String[] args) {
