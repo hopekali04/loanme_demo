@@ -24,11 +24,24 @@ services:
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-loanme}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env, for example with openssl rand -base64 48}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-86400}
+      # The stack is served over http on localhost. Keep this true behind https.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:8080"
+    depends_on:
+      - backend
     restart: unless-stopped
 
 volumes:

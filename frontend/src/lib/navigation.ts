@@ -1,0 +1,10 @@
+import type { User } from './types';
+
+export function homeFor(_user: User) {
+	return '/account';
+}
+
+/** Only follows paths inside this site, so a crafted link cannot send people elsewhere after sign-in. */
+export function safeNext(next: string | null) {
+	return next && /^\/(?![/\\])/.test(next) ? next : null;
+}
