@@ -7,7 +7,7 @@
 
 <svelte:head>
 	<title>LoanMe | Loans in kwacha</title>
-	<meta name="description" content="Compare loan rates and limits in Malawi kwacha, apply online and follow your application." />
+	<meta name="description" content="Compare loan rates and limits in Malawi kwacha, apply online and follow your loan until it is repaid." />
 </svelte:head>
 
 <div class="mx-auto max-w-6xl px-4 sm:px-6">
@@ -17,8 +17,8 @@
 				Know what a loan costs before you apply
 			</h1>
 			<p class="text-muted mt-4 max-w-lg text-lg leading-7">
-				See the monthly payment and total interest in kwacha, apply online, and follow your application until there is a
-				decision.
+				See the monthly payment and total interest in kwacha, apply online, and follow your loan
+				until it is repaid.
 			</p>
 			<div class="mt-7 flex flex-wrap gap-3">
 				<Button href="/register">Create an account</Button>
@@ -31,6 +31,7 @@
 				<li>Your monthly take-home pay</li>
 				<li>Your monthly expenses and any other loan repayments</li>
 				<li>Your employer's name, if you are employed</li>
+				<li>Your national ID and proof of income, as photos or PDFs</li>
 			</ul>
 			<p class="text-muted mt-4">You see the full cost before you send anything.</p>
 		</div>
