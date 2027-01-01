@@ -37,3 +37,4 @@ src/test/
 # Local environment
 .env
 .env.local
+frontend/
