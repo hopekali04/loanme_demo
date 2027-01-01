@@ -1,4 +1,4 @@
-import type { ApplicationStatus, EmploymentStatus } from './types';
+import type { ApplicationStatus, DocumentType, EmploymentStatus } from './types';
 
 export const statusLabels: Record<ApplicationStatus, string> = {
 	SUBMITTED: 'Submitted',
@@ -15,6 +15,13 @@ export const employmentLabels: Record<EmploymentStatus, string> = {
 	RETIRED: 'Retired',
 	STUDENT: 'Student',
 	UNEMPLOYED: 'Not employed'
+};
+
+export const documentLabels: Record<DocumentType, string> = {
+	NATIONAL_ID: 'National ID',
+	PROOF_OF_INCOME: 'Proof of income',
+	BANK_STATEMENT: 'Bank statement',
+	OTHER: 'Other document'
 };
 
 export const isOpen = (status: ApplicationStatus) => status === 'SUBMITTED' || status === 'UNDER_REVIEW';

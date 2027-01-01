@@ -64,7 +64,7 @@ for (const path of ['/', '/login', '/register', '/calculator']) {
 	});
 }
 
-for (const path of ['/overview', '/applications', '/applications/1', '/applications/new', '/loan-calculator', '/account']) {
+for (const path of ['/overview', '/applications', '/applications/1', '/applications/3', '/applications/new', '/loan-calculator', '/account']) {
 	test(`${path} is accessible`, async ({ page }) => {
 		await signIn(page, 'borrower');
 		await page.goto(path);

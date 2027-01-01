@@ -63,7 +63,7 @@ test('borrowers cannot open admin pages', async ({ page }) => {
 	await expect(page).toHaveURL('/overview');
 });
 
-for (const path of ['/admin/applications', '/admin/applications/5', '/admin/users', '/admin/audit-log']) {
+for (const path of ['/admin/applications', '/admin/applications/3', '/admin/applications/5', '/admin/users', '/admin/audit-log']) {
 	test(`${path} is accessible`, async ({ page }) => {
 		await signIn(page, 'admin');
 		await page.goto(path);

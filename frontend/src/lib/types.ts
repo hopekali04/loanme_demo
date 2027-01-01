@@ -91,3 +91,16 @@ export interface AuditEntry {
 	actorName: string | null;
 	actorEmail: string | null;
 }
+
+export type DocumentType = 'NATIONAL_ID' | 'PROOF_OF_INCOME' | 'BANK_STATEMENT' | 'OTHER';
+
+export interface LoanDocument {
+	id: number;
+	type: DocumentType;
+	fileName: string;
+	sizeBytes: number;
+	status: 'WAITING' | 'ACCEPTED' | 'REJECTED';
+	rejectReason: string | null;
+	uploadedAt: string;
+	checkedAt: string | null;
+}
