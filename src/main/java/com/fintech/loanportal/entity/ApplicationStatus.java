@@ -15,6 +15,10 @@ public enum ApplicationStatus {
         };
     }
 
+    public boolean isOpen() {
+        return this == SUBMITTED || this == UNDER_REVIEW;
+    }
+
     public String label() {
         return name().toLowerCase().replace('_', ' ');
     }
