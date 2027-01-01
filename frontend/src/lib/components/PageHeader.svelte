@@ -29,6 +29,6 @@
 			</div>
 			{#if description}<p class="text-muted mt-1">{description}</p>{/if}
 		</div>
-		{#if actions}<div class="flex flex-wrap gap-3">{@render actions()}</div>{/if}
+		{#if actions}<div class="flex flex-wrap gap-3 max-sm:w-full">{@render actions()}</div>{/if}
 	</div>
 </div>

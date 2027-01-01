@@ -22,7 +22,7 @@
 	{/if}
 {/snippet}
 
-<nav class="border-line flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3 text-sm" aria-label="Pages">
+<nav class="border-line flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm md:px-5" aria-label="Pages">
 	<p class="text-muted tabular-nums">{first} to {first + data.items.length - 1} of {data.totalItems} {noun}</p>
 	{#if data.totalPages > 1}
 		<div class="flex gap-2">
