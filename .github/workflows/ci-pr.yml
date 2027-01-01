@@ -1,25 +1,55 @@
-name: CI - Build on PR
+name: CI
 
 on:
   pull_request:
-    branches:
-      - main
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  backend:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Test
+        run: ./mvnw -B -ntp verify
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build Docker image
-        uses: docker/build-push-action@v4
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build backend image
+        uses: docker/build-push-action@v6
         with:
           context: .
-          push: false
-          tags: loanportal:pr-${{ github.event.number }}
+          load: true
+          tags: loanportal:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Start the stack
+        env:
+          JWT_SECRET: ci-only-secret-that-is-long-enough-for-hs256
+        run: |
+          docker compose up -d --build
+          for attempt in $(seq 1 40); do
+            curl -fs http://localhost:8080/actuator/health && exit 0
+            sleep 3
+          done
+          docker compose logs
+          exit 1

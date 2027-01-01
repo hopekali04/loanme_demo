@@ -6,7 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Service
 public class AuditServiceImpl implements AuditService {
@@ -20,7 +20,7 @@ public class AuditServiceImpl implements AuditService {
         auditLog.setEventType(eventType);
         auditLog.setEventDescription(eventDescription);
         auditLog.setUserId(userId);
-        auditLog.setCreatedAt(LocalDateTime.now());
+        auditLog.setCreatedAt(Instant.now());
         auditLogRepository.save(auditLog);
     }
 }
