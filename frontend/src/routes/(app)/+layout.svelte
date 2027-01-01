@@ -4,7 +4,9 @@
 	import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
+	import ScrollText from '@lucide/svelte/icons/scroll-text';
 	import UserRound from '@lucide/svelte/icons/user-round';
+	import Users from '@lucide/svelte/icons/users';
 	import X from '@lucide/svelte/icons/x';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -26,7 +28,13 @@
 		{ href: '/loan-calculator', label: 'Calculator', icon: Calculator },
 		account
 	];
-	const links = $derived(user?.admin ? [account] : borrowerLinks);
+	const adminLinks = [
+		{ href: '/admin/applications', label: 'Applications', icon: FileText },
+		{ href: '/admin/users', label: 'Users', icon: Users },
+		{ href: '/admin/audit-log', label: 'Audit log', icon: ScrollText },
+		account
+	];
+	const links = $derived(user?.admin ? adminLinks : borrowerLinks);
 
 	const isActive = (href: string) => page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 

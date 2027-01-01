@@ -1,14 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
+/** Creates a borrower, leaves them signed in and returns their email. */
 export async function signUp(page: Page) {
+	const email = `${crypto.randomUUID()}@example.com`;
 	await page.goto('/register');
 	await page.getByLabel('First name').fill('Yankho');
 	await page.getByLabel('Last name').fill('Kamanga');
-	await page.getByLabel('Email').fill(`${crypto.randomUUID()}@example.com`);
+	await page.getByLabel('Email').fill(email);
 	await page.getByLabel('Password', { exact: true }).fill('a-long-password');
 	await page.getByRole('button', { name: 'Create account' }).click();
 	await expect(page.getByRole('heading', { name: 'Hello, Yankho' })).toBeVisible();
+	return email;
 }
 
 export async function signIn(page: Page, mailbox: string) {
