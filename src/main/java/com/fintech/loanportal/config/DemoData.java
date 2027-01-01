@@ -1,12 +1,15 @@
 package com.fintech.loanportal.config;
 
 import com.fintech.loanportal.dto.ApplyRequest;
+import com.fintech.loanportal.entity.DocumentType;
 import com.fintech.loanportal.entity.EmploymentStatus;
 import com.fintech.loanportal.entity.LoanType;
 import com.fintech.loanportal.entity.RoleName;
+import com.fintech.loanportal.service.DocumentService;
 import com.fintech.loanportal.service.LoanService;
 import com.fintech.loanportal.service.UserService;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -22,11 +25,13 @@ public class DemoData implements ApplicationRunner {
 
     private final UserService users;
     private final LoanService loans;
+    private final DocumentService documents;
     private final JdbcTemplate jdbc;
 
-    public DemoData(UserService users, LoanService loans, JdbcTemplate jdbc) {
+    public DemoData(UserService users, LoanService loans, DocumentService documents, JdbcTemplate jdbc) {
         this.users = users;
         this.loans = loans;
+        this.documents = documents;
         this.jdbc = jdbc;
     }
 
@@ -55,6 +60,10 @@ public class DemoData implements ApplicationRunner {
         long roof = apply(chikondi, 2, LoanType.PERSONAL, "900000", 12,
                 "Roof repairs before the rains", "780000", "260000", "88000", "Nico Holdings");
         loans.startReview(roof, admin);
+        documents.accept(roof, upload(roof, chikondi, DocumentType.NATIONAL_ID, "national-id.pdf"), admin);
+        documents.reject(roof, upload(roof, chikondi, DocumentType.PROOF_OF_INCOME, "payslip-may.pdf"),
+                "This payslip is from May. Send one from the last three months.", admin);
+        upload(roof, chikondi, DocumentType.PROOF_OF_INCOME, "payslip-november.pdf");
 
         apply(mphatso, 1, LoanType.BUSINESS, "4500000", 24,
                 "Stock for a hardware shop in Area 23", "2400000", "700000", "0", null);
@@ -65,6 +74,26 @@ public class DemoData implements ApplicationRunner {
         loans.approve(house, null, admin);
         apply(limbani, 0, LoanType.BUSINESS, "800000", 12,
                 "Irrigation pump for a tomato plot", "650000", "210000", "0", null);
+    }
+
+    private Long upload(Long applicationId, Long userId, DocumentType type, String fileName) {
+        return documents.upload(applicationId, userId, type, fileName, samplePdf(fileName)).getId();
+    }
+
+    /** A one-page PDF. Viewers rebuild the missing index, so it opens normally. */
+    private static byte[] samplePdf(String title) {
+        String text = "BT /F1 18 Tf 72 720 Td (Sample: %s) Tj ET".formatted(title);
+        return """
+                %%PDF-1.4
+                1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+                2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+                3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R
+                /Resources<</Font<</F1<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj
+                4 0 obj<</Length %d>>stream
+                %s
+                endstream endobj
+                trailer<</Root 1 0 R>>
+                """.formatted(text.length(), text).getBytes(StandardCharsets.US_ASCII);
     }
 
     private Long user(String firstName, String lastName, String mailbox, RoleName role) {
