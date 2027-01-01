@@ -1,19 +1,41 @@
 package com.fintech.loanportal.support;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fintech.loanportal.dto.LoginRequest;
+import com.fintech.loanportal.dto.RegisterRequest;
+import com.fintech.loanportal.security.SessionCookie;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import jakarta.servlet.http.Cookie;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 
 /** Runs the whole application against a real Postgres that lives as long as the test JVM. */
 @SpringBootTest
 @AutoConfigureMockMvc
 public abstract class IntegrationTest {
 
+    protected static final String PASSWORD = "correct-horse";
+    private static final String ADMIN_EMAIL = "admin@loanme.test";
     private static final EmbeddedPostgres POSTGRES = start();
+
+    @Autowired
+    protected MockMvc mvc;
+
+    @Autowired
+    protected ObjectMapper json;
 
     private static EmbeddedPostgres start() {
         try {
@@ -24,10 +46,44 @@ public abstract class IntegrationTest {
     }
 
     @DynamicPropertySource
-    static void datasource(DynamicPropertyRegistry registry) {
+    static void properties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", () -> POSTGRES.getJdbcUrl("postgres", "postgres"));
         registry.add("spring.datasource.username", () -> "postgres");
         registry.add("spring.datasource.password", () -> "postgres");
         registry.add("app.jwt.secret", () -> "test-secret-that-is-long-enough-for-hs256");
+        registry.add("app.security.bcrypt-strength", () -> "4");
+        registry.add("app.admin.email", () -> ADMIN_EMAIL);
+        registry.add("app.admin.password", () -> PASSWORD);
+    }
+
+    protected static String uniqueEmail() {
+        return UUID.randomUUID() + "@example.com";
+    }
+
+    protected static RegisterRequest registration(String email) {
+        return new RegisterRequest("Chikondi", "Banda", email, PASSWORD);
+    }
+
+    protected Cookie signUp(String email) throws Exception {
+        return session("/api/auth/register", registration(email));
+    }
+
+    protected Cookie adminSession() throws Exception {
+        return session("/api/auth/login", new LoginRequest(ADMIN_EMAIL, PASSWORD));
+    }
+
+    protected Long userId(Cookie session) throws Exception {
+        String body = mvc.perform(get("/api/account").cookie(session))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(body).get("id").asLong();
+    }
+
+    private Cookie session(String path, Object body) throws Exception {
+        return mvc.perform(post(path).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(body)))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn().getResponse().getCookie(SessionCookie.NAME);
     }
 }
